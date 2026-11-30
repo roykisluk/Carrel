@@ -1,4 +1,4 @@
-// Study Desk: the page's pure logic. Loaded by index.html as a plain script
+// Carrel: the page's pure logic. Loaded by index.html as a plain script
 // (globalThis.CatchupLib) and by lib.test.mjs through require().
 (function (root) {
   "use strict";
@@ -205,7 +205,7 @@
     return [Math.min(...ys.map((r) => r[0])), Math.max(...ys.map((r) => r[1]))];
   }
 
-  // The address that opens a source's PDF in the reader page (Margin Questions, published as reader.html).
+  // The address that opens a source's PDF in the reader page (Margin, published as reader.html).
   function readerUrl(file, name, page) {
     const q = new URLSearchParams({ file: "materials/" + file + ".pdf", name });
     if (page) q.set("page", page);
