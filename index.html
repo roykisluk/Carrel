@@ -1,4 +1,4 @@
-<title>Study Desk</title>
+<title>Carrel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
@@ -153,7 +153,7 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 
 <div class="page" id="app" data-claude="wait" data-db="wait">
   <header class="top">
-    <h1>Study Desk</h1>
+    <h1>Carrel</h1>
     <div class="tally" id="tally">Gaps from your courses, each with an explanation and its own chat.</div>
     <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>  </header>
 
@@ -446,7 +446,7 @@ function renderSources(d, c) {
     const f = S.index.files.find((g) => g.id === s.file);
     if (f && f.pdf) {   // the original PDF is published next to the page; the reader opens it at the first attached slide
       const sec = s.from == null ? null : f.sections.find((x) => x.n === s.from);
-      const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open in Margin Questions";
+      const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open in Margin";
       a.onclick = () => location.assign(L.readerUrl(s.file, sourceLabel(s), sec && sec.page)); li.append(a);
     } else if (!missing.includes(s.file)) li.textContent = sourceLabel(s);
     const x = h("button", "needs-db", "×"); x.type = "button"; x.title = "Remove this source";

@@ -1,4 +1,4 @@
-# Study Desk
+# Carrel
 
 A single-page study companion that runs as a [claude.ai](https://claude.ai) Artifact. You keep a list of concepts from
 your courses: things you missed, things you are learning for the first time, problem sets, recitations, papers.
@@ -13,7 +13,7 @@ Each concept has a saved explanation and its own chat with Claude, grounded in y
 - **Plots** inside answers: Claude writes a small JSON `plot` block; the page draws it, with a slider and Play for a
   parameter.
 - **Requests queue**: ask in several concepts at once; they run one after another.
-- **PDFs open in Margin Questions (a separate project)**, published next to this page as
+- **PDFs open in Margin (a separate project)**, published next to this page as
   `reader.html`, so you can ask about a passage of the original slides or paper.
 
 ## Files
@@ -37,7 +37,7 @@ Course material is not part of this repository: convert your own.
 ## Capabilities
 
 `db` (concepts in `concepts/{id}`, chats in `concepts/{id}/chat/…`), `sample` (Claude, with images), and for the
-Margin Questions reader also `user`, `assets`, `downloads`.
+Margin reader also `user`, `assets`, `downloads`.
 
 ## License
 
