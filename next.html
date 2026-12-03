@@ -784,7 +784,7 @@ function ensureReader() {
     const sc = h("script"); sc.src = "reader.js";
     sc.onerror = () => { readerP = null; bad(new Error("The reader did not load.")); };
     sc.onload = () => {
-      S.reader = MarginReader.mount(document.getElementById("readerHost"), { picker: false, notesList: false, back: false, title: false,
+      S.reader = MarginReader.mount(document.getElementById("readerHost"), { picker: false, notesList: false, back: false, title: false, column: isWide,
         onChange: () => { if (!S.doc) return; const p = S.reader.paper(); if (p) S.doc = p.id; syncDocs(); drawMap(); } });
       ok(S.reader);
     };
