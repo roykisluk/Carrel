@@ -14,14 +14,16 @@ papers. Each item has a saved explanation and a branching chat with Claude, grou
 - **Plots** inside answers: Claude writes a small JSON `plot` block; the page draws it, with a slider and Play for a
   parameter.
 - **Requests queue**: ask in several concepts at once; they run one after another.
-- **PDFs open in place** in Margin's reader (a separate project; publish its `reader.js`, `reader.css` and `tree.js`
-  next to this page), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
+- **PDFs open in place** in the reader (`reader/`, once its own project, Margin), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
   subsections you name, and a folded Course files group for slides that items point to.
 - **A map** of the open item's chat tree, or of the open PDF's boxes.
 
 ## Files
 
 - `index.html` – the page.
+- `reader/` – the PDF reader and the branching chat (`reader/README.md`); publish `reader/reader.js`,
+  `reader/reader.css`, `reader/tree.js` as `reader.js`, `reader.css`, `tree.js` beside the page, and `reader/py/`,
+  `reader/fonts/` as `py/`, `fonts/`.
 - `lib.js` – its pure logic (prompt building, slide slicing, plot sampling, chat storage); `node --test lib.test.mjs`.
 - `tools/clean-check.sh`, `tools/pre-push` – nothing personal goes into this repository
   (`ln -s ../../tools/pre-push .git/hooks/pre-push`).
@@ -41,7 +43,7 @@ Course material is not part of this repository: convert your own.
 
 `db` (concepts in `concepts/{id}`, chats in `concepts/{id}/chat/…`, PDFs in `papers/{id}` with optional `shelf` and
 `section`), `sample` (Claude, with images), and for the
-Margin reader also `user`, `assets`, `downloads`.
+reader also `user`, `assets`, `downloads`.
 
 ## License
 

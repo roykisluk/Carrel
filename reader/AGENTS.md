@@ -1,16 +1,16 @@
-# Margin — rules for agents
+# The reader — rules for agents
 
-What this is: a claude.ai artifact page (`index.html`, a thin page that mounts the reader in `reader.js` + `reader.css`;
-`tree.js` is the branching chat; `py/worker.js` runs Python in a web worker), its publish
-steps (`README.md`), and `tools/pack.py`, which rebuilds the packed files the page needs.
+What this is: the PDF reader Carrel opens papers in (`reader.js` + `reader.css`, mounted by the page with
+`MarginReader.mount`; `tree.js` is the branching chat used by both; `py/worker.js` runs Python in a web worker), and
+`tools/pack.py`, which rebuilds the packed files the page needs. Until 2026-12-03 it was its own repository and page,
+Margin; it was folded into Carrel then and the Margin repository archived. The lesson log below is Margin's.
 
 ## Rules
 
 - This repository is public. Nothing personal goes into a file or a commit message: no names, e-mail addresses, home
   paths, private repositories or machines, artifact links of anyone's own copy, or anyone's papers and notes.
-  `tools/clean-check.sh` checks files and history against a deny-list kept outside the repository; `tools/pre-push`
-  runs it (install: `ln -s ../../tools/pre-push .git/hooks/pre-push`). `tools/clean-check.sh` is a copy of
-  Ceteris's; change it there first.
+  Carrel's `tools/clean-check.sh` (top of the repository) checks files and history; its `tools/pre-push` runs it
+  and these tests.
 - No base64 in git. The packed files (`py/pyodide*`, `py/data/`, `fonts/note-font.json`) are build output: the
   host serves neither `.whl` nor `.zip`, so `pack.py` writes them as base64 text in JSON strings, and base64 matches
   deny-list patterns by chance.
@@ -19,8 +19,7 @@ steps (`README.md`), and `tools/pack.py`, which rebuilds the packed files the pa
   `pack.py`, publish a copy, test it on claude.ai, and only then replace `expected.sha256` with its hashes and note
   it below.
 - The page runs only on claude.ai. A version for anywhere else is a separate design.
-- `capabilities.json` is the declaration a copy is published with. Changing a storage rule changes who can read
-  people's notes: say so in the commit message.
+- Changing a storage rule changes who can read people's notes: say so in the commit message.
 
 ## Lesson log
 

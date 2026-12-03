@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nothing personal goes into this repository: not in a file, and not in any commit of its history.
-#   tools/clean-check.sh             every tracked file, and every commit message and diff in the history (LICENSE excepted)
+#   tools/clean-check.sh             every tracked file, and every commit message and diff in the history (LICENSE and reader/LICENSE excepted)
 #   tools/clean-check.sh PATH ...    those files only
 # Built-in patterns: an e-mail address (the reserved example.org, example.com and example.net and the two no-reply
 # addresses of commit trailers excepted), a home
@@ -31,8 +31,8 @@ if [ $# -gt 0 ]; then
   out=$(hits -H -- "$@")
 else
   cd "$(dirname "$0")/.." || exit 2
-  out=$( { git ls-files -z | grep -z -v -x 'LICENSE' | xargs -0 -r grep -I -n -o -H -E -f "$pat" --
-           git log -p --format=%B -- . ':(exclude)LICENSE' | grep -I -n -o -H --label=history -E -f "$pat"; } \
+  out=$( { git ls-files -z | grep -z -v -x -E '(reader/)?LICENSE' | xargs -0 -r grep -I -n -o -H -E -f "$pat" --
+           git log -p --format=%B -- . ':(exclude)LICENSE' ':(exclude)reader/LICENSE' | grep -I -n -o -H --label=history -E -f "$pat"; } \
          | grep -v -E "$ok")
 fi
 [ -z "$out" ] && exit 0
