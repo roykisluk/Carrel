@@ -32,9 +32,6 @@
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--ui); }
-.page { max-width: 820px; margin: 0 auto; padding-block: 28px 80px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 22px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -61,7 +58,8 @@ form.fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; p
 form.fields label { display: flex; flex-direction: column; gap: 4px; min-width: 0; grid-column: span 6; }
 form.fields label.half { grid-column: span 3; } form.fields label.third { grid-column: span 2; }
 form.fields .actions { grid-column: span 6; display: flex; gap: 8px; align-items: center; }
-input[type=text], input[type=number], select, textarea {
+/* not inside the reader (.mr), which styles its own controls */
+:is(input[type=text], input[type=number], select, textarea):not(.mr *) {
   width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
 @media (max-width: 520px) { form.fields label.half, form.fields label.third { grid-column: span 6; } }
 
@@ -177,13 +175,13 @@ header.top h1 { font-size: 22px; }
 details.course > summary { padding: 4px 2px 6px; }
 .course-head h2 { font-size: 12px; }
 .rows { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
-.row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none;
+.crow { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none;
   border-radius: 8px; padding: 6px 8px; }
-.row:hover { background: var(--accent-soft); }
-.row.on { border-color: var(--accent); background: var(--accent-soft); }
-.row .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.row.drop-before { box-shadow: 0 -3px 0 var(--accent); }
-.row .pill { padding: 3px 6px; font-size: 10px; }
+.crow:hover { background: var(--accent-soft); }
+.crow.on { border-color: var(--accent); background: var(--accent-soft); }
+.crow .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.crow.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.crow .pill { padding: 3px 6px; font-size: 10px; }
 .docs { display: flex; flex-direction: column; gap: 2px; }
 .mapbox { display: flex; flex-direction: column; gap: 6px; }
 .concept { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -195,6 +193,14 @@ details.course > summary { padding: 4px 2px 6px; }
 .tq-user .prose { font: 400 15px/1.5 var(--ui); }
 .tq-col .prose, .tq-col .tq-live { font-size: 16px; }
 .pick { color: var(--muted); }
+.shell.doc-open .main { padding: 0; gap: 0; }
+#docview { height: 100vh; display: flex; flex-direction: column; min-width: 0; }
+.shell.narrow #docview { height: calc(100vh - 58px); }
+.docbar { padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.reader-host { flex: 1; min-height: 0; }
+.mapbox .tq-map + .tq-map { margin-top: 8px; }
+.tq-map.off button.on { color: var(--muted); font-weight: 400; }
+.tq-map.off button.cur { background: none; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -231,6 +237,10 @@ details.course > summary { padding: 4px 2px 6px; }
     <div class="notice" id="claude-note" hidden>Claude isn't available in this view. Saved explanations and chats are shown; asking is turned off.</div>
     <div class="state" id="state"><strong>Loading your concepts…</strong>Each concept you add appears in the list, grouped by course. Open one to read its explanation and ask follow-up questions.</div>
     <div id="view"></div>
+    <div id="docview" hidden>
+      <div class="docbar" id="docbar" hidden><button class="btn quiet" id="docBack" type="button"></button></div>
+      <div class="reader-host" id="readerHost"></div>
+    </div>
   </main>
 </div>
 
@@ -250,7 +260,7 @@ window.MathJax = {
 (() => {
 "use strict";
 const L = window.CatchupLib;
-const app = document.getElementById("app"), list = document.getElementById("list"), view = document.getElementById("view");
+const app = document.getElementById("app"), list = document.getElementById("list"), view = document.getElementById("view"), docview = document.getElementById("docview");
 const STATUS = { new: "New", shaky: "Shaky", got: "Got it" };
 const QUICK = {
   "Simpler": "Explain this more simply, intuition first.",
@@ -266,6 +276,7 @@ const ERR = {
 };
 const S = { db: null, sample: null, tools: false, index: { files: [] }, files: new Map(),
             concepts: new Map(), snaps: new Map(), rows: new Map(), panels: new Map(), chats: new Map(), cur: null,
+            papers: [], doc: null, docFrom: null, reader: null,
             filter: "all", layout: "", busy: null, queue: [], asking: new Set(), restored: false };
 try { S.filter = localStorage.getItem("catchup.filter") || "all"; } catch {}
 // ---------- rendering text ----------
@@ -569,8 +580,8 @@ function renderSources(P, c) {
     const f = S.index.files.find((g) => g.id === s.file);
     if (f && f.pdf) {   // the original PDF is published next to the page; the reader opens it at the first attached slide
       const sec = s.from == null ? null : f.sections.find((x) => x.n === s.from);
-      const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open in Margin";
-      a.onclick = () => location.assign(L.readerUrl(s.file, sourceLabel(s), sec && sec.page, "next.html")); li.append(a);
+      const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open the PDF here";
+      a.onclick = () => openDoc({ hash: L.readerUrl(s.file, sourceLabel(s), sec && sec.page) }, c.id); li.append(a);
     } else if (!missing.includes(s.file)) li.textContent = sourceLabel(s);
     const x = h("button", "needs-db", "×"); x.type = "button"; x.title = "Remove this source";
     x.onclick = () => save(c.id, { sources: c.sources.filter((_, j) => j !== i) });
@@ -582,14 +593,15 @@ function showMsg(P, text, isErr) { P.msg.hidden = !text; P.msg.className = "noti
 
 function openConcept(id) {
   if (!S.concepts.has(id)) return;
-  S.cur = id;
+  S.cur = id; S.doc = null;
+  docview.hidden = true; app.classList.remove("doc-open"); renderDocs();
   try { localStorage.setItem("catchup.open", id); } catch {}
   const P = panelOf(id);
   document.getElementById("state").hidden = true;
   view.replaceChildren(P.el);
   P.V.redraw();
   if (!P.loaded) loadChat(P);
-  for (const r of list.querySelectorAll(".row")) r.classList.toggle("on", r.dataset.id === id);
+  for (const r of list.querySelectorAll(".crow")) r.classList.toggle("on", r.dataset.id === id);
   const sec = list.querySelector('details.course[data-course="' + CSS.escape(S.concepts.get(id).course) + '"]');
   if (sec) sec.open = true;
   renderInline(document.getElementById("navCur"), S.concepts.get(id).title);
@@ -597,6 +609,7 @@ function openConcept(id) {
   drawMap();
 }
 function drawMap() {
+  if (S.doc) return drawDocMap();
   const P = S.cur && S.panels.get(S.cur), box = document.getElementById("mapbox");
   box.hidden = !P;
   if (P) document.getElementById("map").replaceChildren(P.V.map((nid) => { P.V.setFocus(nid); setNav(false); }));
@@ -762,10 +775,82 @@ function renameBand(h2, k) {
   h2.replaceWith(inp); inp.focus(); inp.select();
 }
 
+// ---------- documents: PDFs read in Margin's reader, mounted here the first time one is opened ----------
+// The reader stays mounted while a concept is shown, so an answer in progress finishes.
+let readerP = null;
+function ensureReader() {
+  return readerP ||= new Promise((ok, bad) => {
+    const css = h("link"); css.rel = "stylesheet"; css.href = "reader.css"; document.head.append(css);
+    const sc = h("script"); sc.src = "reader.js";
+    sc.onerror = () => { readerP = null; bad(new Error("The reader did not load.")); };
+    sc.onload = () => {
+      S.reader = MarginReader.mount(document.getElementById("readerHost"), { picker: false, notesList: false, back: false, title: false,
+        onChange: () => { if (!S.doc) return; const p = S.reader.paper(); if (p) S.doc = p.id; syncDocs(); drawMap(); } });
+      ok(S.reader);
+    };
+    document.head.append(sc);
+  });
+}
+function showDocView(from) {
+  S.cur = null; S.docFrom = from || null;
+  view.replaceChildren(); document.getElementById("state").hidden = true;
+  docview.hidden = false; app.classList.add("doc-open");
+  for (const r of list.querySelectorAll(".crow")) r.classList.remove("on");
+  document.getElementById("docbar").hidden = !from;
+  if (from) renderInline(document.getElementById("docBack"), "← " + S.concepts.get(from).title);
+  setNav(false);
+}
+// o: {id} of a saved paper, or {hash} of a PDF published beside the page (CatchupLib.readerUrl). from: the concept it came from.
+async function openDoc(o, from) {
+  S.doc = o.id || "…"; showDocView(from);
+  let api;
+  try { api = await ensureReader(); } catch (e) { showState("The PDF reader didn't load.", "Check your connection and reload the page."); return; }
+  if (o.hash) o = MarginReader.parseOpenHash(o.hash.slice(o.hash.indexOf("#")));
+  if (!o) return;
+  S.doc = o.id;
+  try { localStorage.setItem("catchup.open", "doc:" + o.id); } catch {}
+  document.getElementById("navCur").textContent = (S.papers.find((x) => x.id === o.id) || o).name || "";
+  renderDocs();
+  const same = api.paper() && api.paper().id === o.id && !o.page;   // already open: keep its place and open cards
+  if (!same) { if (o.file) await api.openFile(o); else await api.openPaperById(o.id, o.page); }
+  syncDocs(); drawMap();
+}
+document.getElementById("docBack").onclick = () => S.docFrom && openConcept(S.docFrom);
+function syncDocs() {
+  if (S.reader) S.papers = S.reader.papers().slice();
+  const p = S.papers.find((x) => x.id === S.doc);
+  if (p) document.getElementById("navCur").textContent = p.name || "";
+  renderDocs();
+}
+function renderDocs() {
+  const rows = S.papers.map((p) => {
+    const r = h("button", "crow" + (S.doc === p.id ? " on" : "")); r.type = "button";
+    r.append(h("span", "t", p.name || "Untitled PDF"));
+    r.onclick = () => openDoc({ id: p.id });
+    return r;
+  });
+  const add = h("button", "btn quiet needs-db", "+ Add PDF"); add.type = "button";
+  add.onclick = async () => { S.doc = S.doc || "…"; showDocView(null); (await ensureReader()).pickFile(); };
+  document.getElementById("docs").replaceChildren(h("h3", "", "Documents"), ...rows, add);
+}
+// The map of a document: its boxes in page order, each with its branches.
+function drawDocMap() {
+  const api = S.reader, box = document.getElementById("mapbox"), map = document.getElementById("map");
+  box.hidden = !api;
+  if (!api) return;
+  const notes = api.notes();
+  map.replaceChildren(...(notes.length ? notes.map((n) => {
+    const title = (n.kind === "edit" ? "Edit " : "Box ") + n.num + " · p. " + n.page;
+    const m = T.mapEl(T.build(n.kind === "edit" ? [] : n.messages), api.noteFocus(n.id), (nid) => { api.focus(n.id, nid); setNav(false); }, title);
+    m.classList.toggle("off", api.activeId() !== n.id);
+    return m;
+  }) : [h("p", "notice", "No boxes yet. Draw one around a passage.")]));
+}
+
 // ---------- the list ----------
 function rowOf(c) {
   if (S.rows.has(c.id)) return S.rows.get(c.id);
-  const r = h("button", "row"), t = h("span", "t"), pill = h("span", "pill");
+  const r = h("button", "crow"), t = h("span", "t"), pill = h("span", "pill");
   r.type = "button"; r.dataset.id = c.id; r.append(t, pill); r._t = t; r._pill = pill;
   r.onclick = () => openConcept(c.id);
   // drag a concept onto another one to put it just above (and into its section), or onto a section header
@@ -833,18 +918,19 @@ function layout() {
     }));
     document.getElementById("course-list").replaceChildren(...courses.map((k) => new Option(k, k)));
   }
-  for (const r of list.querySelectorAll(".row")) r.classList.toggle("on", r.dataset.id === S.cur);
+  for (const r of list.querySelectorAll(".crow")) r.classList.toggle("on", r.dataset.id === S.cur);
   if (!S.restored && all.length) {   // first draw: reopen the concept open last time
     S.restored = true;
     let id = null; try { id = localStorage.getItem("catchup.open"); } catch {}
-    if (id && S.concepts.has(id)) openConcept(id);
+    if (id && id.startsWith("doc:")) openDoc({ id: id.slice(4) });
+    else if (id && S.concepts.has(id)) openConcept(id);
   }
   // filter + counts
   const counts = { all: all.length, new: 0, shaky: 0, got: 0 };
   for (const c of all) counts[c.status]++;
   for (const c of all) S.rows.get(c.id).hidden = S.filter !== "all" && c.status !== S.filter;
   for (const sec of list.querySelectorAll("details.course")) {
-    const rows = [...sec.querySelectorAll(".row")], shown = rows.filter((r) => !r.hidden).length;
+    const rows = [...sec.querySelectorAll(".crow")], shown = rows.filter((r) => !r.hidden).length;
     sec.hidden = shown === 0;
     sec.querySelector(".count").textContent = shown === rows.length ? String(rows.length) : shown + " of " + rows.length;
   }
@@ -859,7 +945,7 @@ function layout() {
     : "Gaps from your courses, each with an explanation and its own chat.";
   const state = document.getElementById("state");
   if (!all.length) showState("No concepts yet.", "Use “Add a concept” in the list: name it, pick the course, and attach the lecture it came from.");
-  else if (!S.cur) showState("Pick a concept from the list.", "Its explanation opens here, with its chat beside it.");
+  else if (!S.cur && !S.doc) showState("Pick a concept from the list.", "Its explanation opens here, with its chat beside it.");
   else state.hidden = true;
 }
 
@@ -903,6 +989,7 @@ if (!claude || !claude.use) {
   claude.use("db").then((db) => {
     if (!db) { app.dataset.db = "off"; return showState("Your saved concepts can't be reached in this view.", "Sign in to claude.ai and open the page there."); }
     S.db = db; app.dataset.db = "on";
+    db.collection("papers").get().then((r) => { if (!S.reader) { S.papers = r.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderDocs(); } }).catch(() => {});
     loadTimer = setTimeout(() => showState("Still loading…", "The saved concepts can't be reached yet. They will appear here as soon as the connection answers."), 10000);
     db.collection("concepts").onSnapshot(onConcepts, () => { clearTimeout(loadTimer); if (!S.concepts.size) showState("Your saved concepts can't be reached right now.", "Reload the page to try again."); });
   });
