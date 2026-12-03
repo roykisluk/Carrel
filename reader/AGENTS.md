@@ -1,0 +1,72 @@
+# Margin — rules for agents
+
+What this is: a claude.ai artifact page (`index.html`, a thin page that mounts the reader in `reader.js` + `reader.css`;
+`tree.js` is the branching chat; `py/worker.js` runs Python in a web worker), its publish
+steps (`README.md`), and `tools/pack.py`, which rebuilds the packed files the page needs.
+
+## Rules
+
+- This repository is public. Nothing personal goes into a file or a commit message: no names, e-mail addresses, home
+  paths, private repositories or machines, artifact links of anyone's own copy, or anyone's papers and notes.
+  `tools/clean-check.sh` checks files and history against a deny-list kept outside the repository; `tools/pre-push`
+  runs it (install: `ln -s ../../tools/pre-push .git/hooks/pre-push`). `tools/clean-check.sh` is a copy of
+  Ceteris's; change it there first.
+- No base64 in git. The packed files (`py/pyodide*`, `py/data/`, `fonts/note-font.json`) are build output: the
+  host serves neither `.whl` nor `.zip`, so `pack.py` writes them as base64 text in JSON strings, and base64 matches
+  deny-list patterns by chance.
+- `tools/expected.sha256` holds the hashes of a published copy that was tested. `pack.py` fails if its output
+  differs. To move to a new Pyodide: change `PYODIDE` and `PACKED` (matplotlib's dependencies in the new lock), run
+  `pack.py`, publish a copy, test it on claude.ai, and only then replace `expected.sha256` with its hashes and note
+  it below.
+- The page runs only on claude.ai. A version for anywhere else is a separate design.
+- `capabilities.json` is the declaration a copy is published with. Changing a storage rule changes who can read
+  people's notes: say so in the commit message.
+
+## Lesson log
+
+Newest at the bottom. Each entry: symptom → root cause → fix.
+
+- 2026-11-13. Symptom: the clean-check failed on the vendored `lib/pdf-lib.min.js` and `lib/fontkit.umd.min.js`.
+  Root cause: a deny-list line matches part of "horizontal". Fix: an allow-list line for `[Hh]orizontal` beside the
+  deny-list (outside the repository); no deny-list line was removed. Superseded by the next entry.
+- 2026-11-13. Symptom: publishing a copy failed: "supporting file lib/fontkit.umd.min.js carries an ESC byte". Root
+  cause: claude.ai refuses text files with raw control bytes; fontkit has 114 inside JS strings, pdf-lib one. The
+  author's own copy was published before that check existed. Fix: the page loads both from jsDelivr at exact
+  versions (pdf-lib 1.17.1, @pdf-lib/fontkit 1.1.1, byte-identical to the files it used), and `lib/` left the
+  repository. Before publishing any other text file, check it for bytes 0x00-0x1F other than tab and newlines.
+- 2026-11-13. Symptom: a full copy is 66.7 MB, over the 64 MB a single publish carries. Root cause: the host's
+  per-publish limit. Fix: the README publishes in two steps to one URL, the numpy and matplotlib parts second.
+- 2026-11-13. Every packed file is byte-identical to an upstream file: Pyodide 0.26.4 from jsDelivr, encoded as
+  `json.dumps` of one-line standard base64, cut every 14,680,064 characters into `<name>.<i>.json`; the manifest is
+  `json.dumps(..., indent=0, sort_keys=True)`; the font is `DejaVuSansCondensed.ttf` from DejaVu 2.37.
+- 2026-11-13. Symptom: the history check flagged the `CLAUDE.md` import line as an e-mail address. Root cause: in a
+  diff the line starts with a plus sign, which is a valid local part right before `@AGENTS.md`. Fix: `CLAUDE.md` puts
+  a word before the import (`See @AGENTS.md`); never write the plus sign and the import side by side.
+- 2026-11-13. Symptom: the clean-check passed, but a fresh read before the first push found the prompt's sample margin
+  note was an equation copied from the author's own paper. Root cause: the deny-list catches names, paths and ids,
+  not borrowed content. Fix: a textbook example (`ρ = 1/β − 1`), folded into the unpushed commit so history has no
+  copy. Before a push, have a fresh reader look for borrowed text and examples too.
+- 2026-11-15. Symptom: a fresh clone was about to commit under the machine's global e-mail, which is personal. Root
+  cause: the history uses the GitHub no-reply address, set nowhere in the repository, and the built-in clean-check
+  patterns let the commit author through (they read files, messages and diffs, not author fields). Fix: after cloning,
+  `git config user.email` to the no-reply address the history uses (`git log -1 --format=%ae`). On a machine without
+  the deny-list the clean-check warns and checks only its built-in patterns.
+- 2026-11-24. The page can now run as a second page inside another artifact and open a PDF published beside it
+  (`#file=…&name=…&page=…&back=…`, parsed by `parseOpenHash`; test: `node --test tools/open-hash.test.mjs`, which loads
+  the function from between the `open-hash` marker comments, so keep them). Checked on claude.ai first with a
+  two-page test artifact: a second HTML page gets `window.claude` and every declared capability, a `key=value` hash
+  arrives when the main page navigates with `location.assign`, and a link back to `index.html` works. An `<iframe>` of
+  the second page got `window.claude` but saved nothing to the database in the 8 seconds watched; not looked into.
+  Such a paper has `file` instead of `assetId` in its `papers` document, and its id is made from the path, so opening
+  it again finds the same notes.
+- 2026-12-03. Carrel became one page that shows PDFs in place, so the reader had to mount inside another page. The
+  script moved from `index.html` into `reader.js` (`MarginReader.mount(element, options)`), its DOM looked up inside
+  the element (`data-r` names, not page-wide ids: Carrel also has an `#app`), its styles scoped under `.mr` (colours set
+  on `.mr`, not `:root`), its page-wide listeners limited to clicks inside it, and its narrow layout switched by the
+  element's width, not the window's. `index.html` is now a thin page; `parseOpenHash` and its markers live in
+  `reader.js`. Behaviour unchanged, checked in a local preview: open by address, box + ask, margin note and its
+  editor, export, edit mode. Python plots were not run locally (the packed files are not in git).
+- 2026-12-03 — Concise is the default. Symptom: answers came long unless the box was ticked. Cause: `mq.concise`
+  defaulted to off, and a stored "off" would keep it off even after a default change. Fix: the setting moved to a
+  new key, `mq.concise2`, which defaults to on. A page that embeds the reader can hide the reader's name with
+  `.brand { display: none }` (Carrel does); the reader itself is unchanged there.
