@@ -196,7 +196,11 @@ details.course > summary { padding: 4px 2px 6px; }
 .shell.doc-open .main { padding: 0; gap: 0; }
 #docview { height: 100vh; display: flex; flex-direction: column; min-width: 0; }
 .shell.narrow #docview { height: calc(100vh - 58px); }
-.docbar { padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.docbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.docbar .sp { flex: 1; }
+.docbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.docbar input { width: 12em !important; padding: 4px 8px !important; }
+details.course.shelf { margin-top: 8px; }
 .reader-host { flex: 1; min-height: 0; }
 .mapbox .tq-map + .tq-map { margin-top: 8px; }
 .tq-map.off button.on { color: var(--muted); font-weight: 400; }
@@ -238,7 +242,9 @@ details.course > summary { padding: 4px 2px 6px; }
     <div class="state" id="state"><strong>Loading your concepts…</strong>Each concept you add appears in the list, grouped by course. Open one to read its explanation and ask follow-up questions.</div>
     <div id="view"></div>
     <div id="docview" hidden>
-      <div class="docbar" id="docbar" hidden><button class="btn quiet" id="docBack" type="button"></button></div>
+      <div class="docbar" id="docbar"><button class="btn quiet" id="docBack" type="button"></button><span class="sp notice" id="docMsg"></span>
+        <label class="needs-db" id="docSecL">Subsection<input type="text" id="docSec" list="sec-list" autocomplete="off" placeholder="none"><datalist id="sec-list"></datalist></label>
+        <button class="btn quiet needs-db" id="docShelf" type="button"></button></div>
       <div class="reader-host" id="readerHost"></div>
     </div>
   </main>
@@ -796,7 +802,7 @@ function showDocView(from) {
   view.replaceChildren(); document.getElementById("state").hidden = true;
   docview.hidden = false; app.classList.add("doc-open");
   for (const r of list.querySelectorAll(".crow")) r.classList.remove("on");
-  document.getElementById("docbar").hidden = !from;
+  document.getElementById("docBack").hidden = !from;
   if (from) renderInline(document.getElementById("docBack"), "← " + S.concepts.get(from).title);
   setNav(false);
 }
@@ -822,17 +828,52 @@ function syncDocs() {
   if (p) document.getElementById("navCur").textContent = p.name || "";
   renderDocs();
 }
+// Papers: what you read and study, in subsections you name. Course files: slides and whiteboards that topics and
+// Claude point to, kept apart. A paper doc may carry shelf ("paper" | "course") and section; without shelf, a PDF
+// published beside the page (file) is a course file and one you added is a paper.
+const shelfOf = (p) => p.shelf || (p.file ? "course" : "paper");
+const folded = new Set(["@course"]);   // groups folded in the sidebar; Course files starts folded
 function renderDocs() {
-  const rows = S.papers.map((p) => {
+  const row = (p) => {
     const r = h("button", "crow" + (S.doc === p.id ? " on" : "")); r.type = "button";
     r.append(h("span", "t", p.name || "Untitled PDF"));
     r.onclick = () => openDoc({ id: p.id });
     return r;
-  });
+  };
+  const group = (key, title, ps) => {
+    const d = h("details", "course shelf"), head = h("summary", "course-head");
+    d.open = !folded.has(key) || ps.some((p) => p.id === S.doc);
+    d.ontoggle = () => { if (d.open) folded.delete(key); else folded.add(key); };
+    head.append(h("h2", "", title), h("span", "mono count", String(ps.length)));
+    const rows = h("div", "rows"); rows.append(...ps.map(row));
+    d.append(head, rows); return d;
+  };
+  const papers = S.papers.filter((p) => shelfOf(p) === "paper"), course = S.papers.filter((p) => shelfOf(p) === "course");
+  const secs = [...new Set(papers.map((p) => p.section || "").filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const add = h("button", "btn quiet needs-db", "+ Add PDF"); add.type = "button";
   add.onclick = async () => { S.doc = S.doc || "…"; showDocView(null); (await ensureReader()).pickFile(); };
-  document.getElementById("docs").replaceChildren(h("h3", "", "Documents"), ...rows, add);
+  document.getElementById("docs").replaceChildren(h("h3", "", "Papers"),
+    ...secs.map((k) => group("s:" + k, k, papers.filter((p) => p.section === k))),
+    ...papers.filter((p) => !p.section).map(row), add,
+    ...(course.length ? [group("@course", "Course files", course)] : []));
+  document.getElementById("sec-list").replaceChildren(...secs.map((k) => new Option(k, k)));
+  const p = S.papers.find((x) => x.id === S.doc), shelf = p && shelfOf(p);
+  document.getElementById("docShelf").hidden = !p;
+  document.getElementById("docSecL").hidden = shelf !== "paper";
+  if (p) {
+    document.getElementById("docShelf").textContent = shelf === "paper" ? "Move to Course files" : "Move to Papers";
+    const inp = document.getElementById("docSec");
+    if (document.activeElement !== inp) inp.value = p.section || "";
+  }
 }
+function savePaper(p, patch) {
+  const was = Object.fromEntries(Object.keys(patch).map((k) => [k, p[k]])), msg = document.getElementById("docMsg");
+  Object.assign(p, patch); msg.textContent = ""; renderDocs();
+  S.db.collection("papers").doc(p.id).update(patch).catch(() => { Object.assign(p, was); renderDocs(); msg.textContent = "That change could not be saved."; });
+}
+const curPaper = () => S.papers.find((x) => x.id === S.doc);
+document.getElementById("docShelf").onclick = () => { const p = curPaper(); if (p) savePaper(p, { shelf: shelfOf(p) === "paper" ? "course" : "paper" }); };
+document.getElementById("docSec").onchange = (e) => { const p = curPaper(), v = e.target.value.trim(); if (p && v !== (p.section || "")) savePaper(p, { section: v }); };
 // The map of a document: its boxes in page order, each with its branches.
 function drawDocMap() {
   const api = S.reader, box = document.getElementById("mapbox"), map = document.getElementById("map");
