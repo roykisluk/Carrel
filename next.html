@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carrel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* UI is sans, reading text is a math-friendly serif. */
+:root {
+  --bg: #f3f5f9; --surface: #ffffff; --ink: #18202b; --muted: #5a6879; --line: #d7dde6;
+  --accent: #2143c9; --accent-soft: #e7ecfb; --on-accent: #ffffff;
+  --warn: #8f5200; --warn-soft: #fbeed6; --ok: #17703f; --ok-soft: #dcf2e4; --danger: #b3261e;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --read: "STIX Two Text", "Iowan Old Style", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10141a; --surface: #171d26; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
+  --accent: #93aaff; --accent-soft: #1d2742; --on-accent: #0c1220;
+  --warn: #f0b458; --warn-soft: #33270f; --ok: #6fcf97; --ok-soft: #13291d; --danger: #ff8a80;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10141a; --surface: #171d26; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
+  --accent: #93aaff; --accent-soft: #1d2742; --on-accent: #0c1220;
+  --warn: #f0b458; --warn-soft: #33270f; --ok: #6fcf97; --ok-soft: #13291d; --danger: #ff8a80;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--ui); }
+.page { max-width: 820px; margin: 0 auto; padding-block: 28px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font: 500 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--muted); }
+
+header.top { display: flex; flex-direction: column; gap: 12px; }
+header.top h1 { margin: 0; font: 600 26px/1.15 var(--ui); letter-spacing: -.01em; text-wrap: balance; }
+.tally { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip .n { font-variant-numeric: tabular-nums; opacity: .75; margin-left: 4px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+.btn.quiet { border-color: transparent; background: none; color: var(--muted); padding: 4px 8px; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+details.add { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
+details.add > summary { padding: 10px 14px; cursor: pointer; color: var(--accent); font-weight: 500; list-style: none; }
+details.add > summary::-webkit-details-marker { display: none; }
+form.fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 4px 14px 14px; }
+form.fields label { display: flex; flex-direction: column; gap: 4px; min-width: 0; grid-column: span 6; }
+form.fields label.half { grid-column: span 3; } form.fields label.third { grid-column: span 2; }
+form.fields .actions { grid-column: span 6; display: flex; gap: 8px; align-items: center; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+@media (max-width: 520px) { form.fields label.half, form.fields label.third { grid-column: span 6; } }
+
+details.course > details.concept { margin-top: 8px; }
+details.concept.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+details.course.drop { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 10px; }
+.course-head { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.course-head::-webkit-details-marker { display: none; }
+.course-head h2::before { content: "▸ "; display: inline-block; width: 1.2em; }
+details.course[open] > .course-head h2::before { content: "▾ "; }
+.course-head h2 { margin: 0; font: 500 13px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+
+details.concept { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+details.concept > summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; }
+details.concept > summary::-webkit-details-marker { display: none; }
+details.concept > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+details.concept[open] > summary::before { transform: rotate(45deg); }
+.c-title { flex: 1; min-width: 0; font: 600 16px/1.35 var(--ui); overflow-wrap: anywhere; }
+.pill { flex: none; font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; }
+.pill[data-s="new"] { background: var(--accent-soft); color: var(--accent); }
+.pill[data-s="shaky"] { background: var(--warn-soft); color: var(--warn); }
+.pill[data-s="got"] { background: var(--ok-soft); color: var(--ok); }
+
+.c-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 14px 16px; border-top: 1px solid var(--line); }
+.c-note { color: var(--muted); margin: 10px 0 0; }
+.block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sources ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sources li { font: 400 12px/1.4 var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 8px;
+  display: flex; align-items: center; gap: 4px; }
+.sources li.missing { color: var(--danger); border-style: dashed; }
+.sources li button.link { color: var(--accent); padding: 0; font: inherit; text-align: left; }
+.sources li button.link:hover { text-decoration: underline; }
+.sources li button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
+.src-edit { display: grid; grid-template-columns: 1fr 5em 5em auto; gap: 6px; margin-top: 8px; }
+@media (max-width: 520px) { .src-edit { grid-template-columns: 1fr 1fr; } .src-edit select { grid-column: span 2; } }
+
+.prose { font: 400 17px/1.6 var(--read); overflow-wrap: anywhere; min-width: 0; }
+.prose > :first-child { margin-top: 0; } .prose > :last-child { margin-bottom: 0; }
+.prose p, .prose ul, .prose ol { margin: .65em 0; } .prose li { margin: .2em 0; }
+.prose h1, .prose h2, .prose h3, .prose h4 { font: 600 15px/1.3 var(--ui); margin: 1.2em 0 .4em; }
+.prose code { font: 400 .85em var(--mono); background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.prose pre { background: var(--bg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.prose pre code { background: none; padding: 0; }
+.prose table { border-collapse: collapse; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid var(--line); padding: 4px 8px; }
+.prose blockquote { margin: .65em 0; padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); }
+.prose mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.prose mjx-container[display="true"] { margin: .7em 0; }
+.empty { color: var(--muted); }
+.anims { display: flex; flex-direction: column; gap: 8px; }
+.anims figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.anims video { width: 100%; border-radius: 8px; background: #000; }
+.plot-fig { margin: .9em 0; display: flex; flex-direction: column; gap: 6px; }
+svg.plot { width: 100%; height: auto; background: var(--surface); font: 400 12px var(--mono); touch-action: pan-y; }
+svg.plot .grid { stroke: var(--line); stroke-width: 1; opacity: .6; }
+svg.plot .axis { stroke: var(--muted); stroke-width: 1; }
+svg.plot .tick { fill: var(--muted); } svg.plot .alabel { fill: var(--ink); font-family: var(--ui); font-size: 13px; }
+svg.plot .vline { stroke: var(--muted); stroke-dasharray: 4 4; }
+svg.plot .cross { stroke: var(--muted); }
+svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.curve { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.curve.s1 { stroke: var(--s1); } .curve.s2 { stroke: var(--s2); } .curve.s3 { stroke: var(--s3); } .curve.s4 { stroke: var(--s4); }
+.plot-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 14px/1.4 var(--ui); }
+.plot-legend .item { display: inline-flex; align-items: center; gap: 6px; }
+.plot-read { min-height: 1.4em; white-space: pre-wrap; }
+.plot-ctl { display: flex; align-items: center; gap: 10px; }
+.plot-ctl .btn { font: 500 14px/1.2 var(--ui); }
+.plot-ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+
+.turns { display: flex; flex-direction: column; gap: 14px; }
+.turn.user { align-self: flex-end; max-width: 90%; background: var(--accent-soft); border-radius: 10px 10px 2px 10px; padding: 8px 12px; }
+.turn.user .prose { font: 400 15px/1.5 var(--ui); }
+.turn.assistant { padding-left: 12px; border-left: 2px solid var(--line); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask { display: flex; gap: 8px; align-items: flex-end; }
+.ask textarea { flex: 1; resize: vertical; min-height: 42px; }
+.notice { color: var(--muted); font-size: 13px; }
+.notice.err { color: var(--danger); }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  border-top: 1px solid var(--line); padding-top: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 5px 11px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.state { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 22px 18px; color: var(--muted); }
+.state strong { color: var(--ink); display: block; margin-bottom: 4px; }
+[data-claude="off"] .needs-claude, [data-db="off"] .needs-db { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* The single page: a sidebar (list, documents, map) beside one open item. On a narrow window (an iPad held
+   upright) the sidebar folds up into a bar on top and the chat nests instead of sitting side by side. */
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+.shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+.nav { position: sticky; top: 0; height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 16px;
+  padding: 18px 14px 40px max(14px, env(safe-area-inset-left, 0px)); border-right: 1px solid var(--line); background: var(--surface); }
+.navbar { display: none; }
+.main { min-width: 0; padding: 22px max(22px, env(safe-area-inset-right, 0px)) 80px 22px; display: flex; flex-direction: column; gap: 16px; }
+.shell.narrow { grid-template-columns: minmax(0, 1fr); }
+.shell.narrow .nav { position: sticky; z-index: 30; height: auto; max-height: 85vh; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 16px; gap: 12px; }
+.shell.narrow .navbar { display: flex; align-items: center; gap: 10px; }
+.shell.narrow:not(.nav-open) .nav > :not(.navbar) { display: none !important; }
+.shell.narrow .main { padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); max-width: 860px; width: 100%; margin: 0 auto; }
+.navbar .cur { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top h1 { font-size: 22px; }
+.nav h3 { margin: 0; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nav form.fields { grid-template-columns: 1fr; padding: 4px 10px 12px; }
+.nav form.fields label, .nav form.fields label.half, .nav form.fields label.third, .nav form.fields .actions { grid-column: auto; }
+#list { display: flex; flex-direction: column; gap: 10px; }
+details.course > summary { padding: 4px 2px 6px; }
+.course-head h2 { font-size: 12px; }
+.rows { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none;
+  border-radius: 8px; padding: 6px 8px; }
+.row:hover { background: var(--accent-soft); }
+.row.on { border-color: var(--accent); background: var(--accent-soft); }
+.row .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.row .pill { padding: 3px 6px; font-size: 10px; }
+.docs { display: flex; flex-direction: column; gap: 2px; }
+.mapbox { display: flex; flex-direction: column; gap: 6px; }
+.concept { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.c-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.c-head h2 { flex: 1; min-width: 12em; margin: 0; font: 600 22px/1.25 var(--ui); overflow-wrap: anywhere; }
+.c-material { display: flex; flex-direction: column; gap: 6px; }
+.root { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tq-live { font: 400 17px/1.6 var(--read); overflow-wrap: anywhere; min-width: 0; }
+.tq-user .prose { font: 400 15px/1.5 var(--ui); }
+.tq-col .prose, .tq-col .tq-live { font-size: 16px; }
+.pick { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell" id="app" data-claude="wait" data-db="wait">
+  <aside class="nav" id="nav">
+    <div class="navbar"><button class="btn" id="navBtn" type="button" aria-expanded="false" aria-controls="nav">☰ List and map</button><span class="cur" id="navCur"></span></div>
+    <header class="top">
+      <h1>Carrel</h1>
+      <div class="tally" id="tally">Gaps from your courses, each with an explanation and its own chat.</div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+    </header>
+
+    <details class="add needs-db" id="add">
+      <summary>+ Add a concept</summary>
+      <form class="fields" id="add-form">
+        <label>Concept (LaTeX allowed, e.g. $\int x\,dF(x)$)<input type="text" id="add-title" required autocomplete="off"></label>
+        <label class="half">Course<input type="text" id="add-course" list="course-list" required autocomplete="off"><datalist id="course-list"></datalist></label>
+        <label class="half">Note (optional)<input type="text" id="add-note" autocomplete="off"></label>
+        <label class="third">Attach material (optional)<select id="add-file"></select></label>
+        <label class="third">From slide<input type="number" id="add-from" min="0" inputmode="numeric"></label>
+        <label class="third">To slide<input type="number" id="add-to" min="0" inputmode="numeric"></label>
+        <div class="actions"><button class="btn primary" type="submit">Add</button><span class="notice" id="add-msg"></span></div>
+      </form>
+    </details>
+
+    <h3>Concepts</h3>
+    <div id="list"></div>
+    <div class="docs" id="docs"></div>
+    <div class="mapbox" id="mapbox" hidden><h3>Map</h3><div id="map"></div></div>
+    <div><button class="btn quiet" id="old-page" type="button">← The old page</button></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="notice" id="claude-note" hidden>Claude isn't available in this view. Saved explanations and chats are shown; asking is turned off.</div>
+    <div class="state" id="state"><strong>Loading your concepts…</strong>Each concept you add appears in the list, grouped by course. Open one to read its explanation and ask follow-up questions.</div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]], processEscapes: true },
+  svg: { fontCache: "global" }, startup: { typeset: false },
+  options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] },
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="lib.js"></script>
+<script src="tree.js"></script>
+<script>
+(() => {
+"use strict";
+const L = window.CatchupLib;
+const app = document.getElementById("app"), list = document.getElementById("list"), view = document.getElementById("view");
+const STATUS = { new: "New", shaky: "Shaky", got: "Got it" };
+const QUICK = {
+  "Simpler": "Explain this more simply, intuition first.",
+  "More rigorous": "Give a more rigorous treatment: the precise statement, the assumptions, and a full proof.",
+  "Worked example": "Work through one concrete example step by step.",
+  "Quiz me": "Quiz me: ask one question that tests whether I understand this, then wait for my answer and grade it.",
+};
+const ERR = {
+  rate_limited: "Claude is busy or you hit a usage limit. Try again later.",
+  session_expired: "Your session expired. Sign in again, then retry.",
+  refused: "Claude declined this question. Try rephrasing it.",
+  prompt_too_large: "Too much material is attached. Narrow the slide range.",
+};
+const S = { db: null, sample: null, tools: false, index: { files: [] }, files: new Map(),
+            concepts: new Map(), snaps: new Map(), rows: new Map(), panels: new Map(), chats: new Map(), cur: null,
+            filter: "all", layout: "", busy: null, queue: [], asking: new Set(), restored: false };
+try { S.filter = localStorage.getItem("catchup.filter") || "all"; } catch {}
+// ---------- rendering text ----------
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+let mjChain = Promise.resolve();
+function typeset(el) {
+  const mj = window.MathJax;
+  if (!mj || !mj.startup || !mj.startup.promise) return Promise.resolve();
+  mjChain = mjChain.then(() => mj.startup.promise).then(() => mj.typesetPromise([el])).catch(() => {});
+  return mjChain;
+}
+function renderMd(el, text) {
+  const p = L.protectMath(text || "");
+  // Sanitize after the math is put back, so nothing restored into the HTML can escape the sanitizer.
+  const html = window.marked && window.DOMPurify
+    ? DOMPurify.sanitize(L.restoreMath(marked.parse(p.text), p.math, true))
+    : L.restoreMath(esc(p.text).replace(/\n/g, "<br>"), p.math, true);
+  if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+  el.innerHTML = html;
+  drawPlots(el);
+  return typeset(el);
+}
+
+// ---------- plots: a ```plot JSON block becomes an SVG chart; math.js turns the formulas into points ----------
+let mathjs = null;
+function loadMathjs() {   // only when an answer holds a plot
+  return mathjs ||= new Promise((ok, bad) => {
+    const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js";
+    sc.onload = () => ok(window.math); sc.onerror = () => { mathjs = null; bad(new Error("math.js did not load")); };
+    document.head.append(sc);
+  });
+}
+const SVGNS = "http://www.w3.org/2000/svg", DASH = ["", "7 4", "2 3", "10 3 2 3"];
+const sv = (tag, attrs, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const fmt = (v) => String(Number(v.toPrecision(4)));
+let plotIds = 0;
+function drawPlots(root) {
+  for (const code of root.querySelectorAll("pre > code.language-plot")) {
+    let spec; try { spec = JSON.parse(code.textContent); } catch { continue; }   // still streaming, or not JSON: leave the code shown
+    const pre = code.parentElement;
+    loadMathjs().then((m) => {
+      const fig = plotFigure(spec, (e) => { const c = m.compile(String(e)); return (scope) => c.evaluate(scope); });
+      pre.replaceWith(fig); typeset(fig);
+    }).catch(() => {});   // a plot that can't be drawn stays as its code
+  }
+}
+function plotFigure(spec, compile) {
+  const par = L.plotParam(spec), fixed = { ...spec, y: L.plotYRange(spec, compile) };
+  let P = L.samplePlot(fixed, compile, 400);
+  const W = 640, H = 360, m = { l: 52, r: 16, t: 14, b: P.xlabel ? 46 : 30 };
+  const sx = (x) => m.l + ((x - P.x[0]) / (P.x[1] - P.x[0])) * (W - m.l - m.r);
+  const sy = (y) => H - m.b - ((y - P.y[0]) / (P.y[1] - P.y[0])) * (H - m.t - m.b);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "plot", role: "img", "aria-label": "Plot of " + P.curves.map((c) => c.label).join(", ") });
+  const clip = "plotclip" + ++plotIds;
+  svg.append(sv("clipPath", { id: clip }, null)); svg.lastChild.append(sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }));
+  for (const t of L.niceTicks(P.x[0], P.x[1])) svg.append(sv("line", { class: "grid", x1: sx(t), x2: sx(t), y1: m.t, y2: H - m.b }), sv("text", { class: "tick", x: sx(t), y: H - m.b + 16, "text-anchor": "middle" }, fmt(t)));
+  for (const t of L.niceTicks(P.y[0], P.y[1])) svg.append(sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: sy(t), y2: sy(t) }), sv("text", { class: "tick", x: m.l - 6, y: sy(t) + 4, "text-anchor": "end" }, fmt(t)));
+  if (P.y[0] < 0 && P.y[1] > 0) svg.append(sv("line", { class: "axis", x1: m.l, x2: W - m.r, y1: sy(0), y2: sy(0) }));
+  if (P.x[0] < 0 && P.x[1] > 0) svg.append(sv("line", { class: "axis", x1: sx(0), x2: sx(0), y1: m.t, y2: H - m.b }));
+  svg.append(sv("line", { class: "axis", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }), sv("line", { class: "axis", x1: m.l, x2: m.l, y1: m.t, y2: H - m.b }));
+  if (P.xlabel) svg.append(sv("text", { class: "alabel", x: (m.l + W - m.r) / 2, y: H - 8, "text-anchor": "middle" }, P.xlabel));
+  if (P.ylabel) svg.append(sv("text", { class: "alabel", x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})` }, P.ylabel));
+  const span = P.y[1] - P.y[0], g = sv("g", { "clip-path": `url(#${clip})` });
+  function paint() {   // everything that moves with the parameter
+    g.replaceChildren();
+    for (const v of P.vlines) g.append(sv("line", { class: "vline", x1: sx(v.x), x2: sx(v.x), y1: m.t, y2: H - m.b }), sv("text", { class: "tick", x: sx(v.x) + 4, y: m.t + 12 }, v.label));
+    P.curves.forEach((c, i) => {
+      let d = "", pen = false;
+      for (const [x, y] of c.pts) {   // break the line at gaps and where it leaves the frame by far (poles)
+        if (!Number.isFinite(y) || Math.abs(y - P.y[0]) > span * 20) { pen = false; continue; }
+        d += (pen ? "L" : "M") + sx(x).toFixed(1) + " " + sy(y).toFixed(1); pen = true;
+      }
+      g.append(sv("path", { class: "curve s" + (i + 1), d, "stroke-dasharray": DASH[i] }));
+    });
+    for (const k of P.marks) g.append(sv("circle", { class: "mark", cx: sx(k.x), cy: sy(k.y), r: 4.5 }), sv("text", { class: "tick", x: sx(k.x) + 7, y: sy(k.y) - 7 }, k.label));
+  }
+  paint();
+  svg.append(g);
+  // hover: a crosshair and the value of each curve at that x
+  const cross = sv("line", { class: "cross", y1: m.t, y2: H - m.b, visibility: "hidden" }), hit = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" });
+  svg.append(cross, hit);
+  const fig = h("figure", "plot-fig"), legend = h("div", "plot-legend"), read = h("div", "plot-read mono");
+  P.curves.forEach((c, i) => { const it = h("span", "item"), sw = sv("svg", { width: 22, height: 8, "aria-hidden": "true" }), lab = h("span");
+    sw.append(sv("line", { class: "curve s" + (i + 1), x1: 1, x2: 21, y1: 4, y2: 4, "stroke-dasharray": DASH[i] })); renderInline(lab, c.label); it.append(h("span", "mono", String(i + 1)), sw, lab); legend.append(it); });
+  read.textContent = "Hover the plot to read values.";
+  hit.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), x = P.x[0] + (((e.clientX - r.left) / r.width) * W - m.l) / (W - m.l - m.r) * (P.x[1] - P.x[0]);
+    cross.setAttribute("x1", sx(x)); cross.setAttribute("x2", sx(x)); cross.setAttribute("visibility", "visible");
+    read.textContent = "x = " + fmt(x) + P.curves.map((c, i) => {
+      const p = c.pts.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a));
+      return "   " + (i + 1) + ": " + (Number.isFinite(p[1]) ? fmt(p[1]) : "–");
+    }).join("");
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); read.textContent = "Hover the plot to read values."; });
+  fig.append(svg, legend, read);
+  if (par) {   // slider + play: the curves move as the parameter sweeps its range, back and forth
+    const row = h("div", "plot-ctl"), play = h("button", "btn", "Play"), range = h("input"), val = h("span", "mono");
+    play.type = "button"; range.type = "range"; range.min = par.from; range.max = par.to; range.step = (par.to - par.from) / 200;
+    range.setAttribute("aria-label", par.label);
+    const set = (v) => { par.value = v; range.value = v; val.textContent = par.label + " = " + fmt(v); P = L.samplePlot(fixed, compile, 200, v); paint(); };
+    range.oninput = () => set(Number(range.value));
+    let raf = null, dir = 1, last = 0;
+    const stop = () => { cancelAnimationFrame(raf); raf = null; play.textContent = "Play"; };
+    const step = (now) => {
+      if (!fig.isConnected) return stop();
+      let v = par.value + (dir * (par.to - par.from) * (now - last)) / 4000; last = now;
+      if (v >= par.to) { v = par.to; dir = -1; } else if (v <= par.from) { v = par.from; dir = 1; }
+      set(v); raf = requestAnimationFrame(step);
+    };
+    play.onclick = () => { if (raf) return stop(); play.textContent = "Pause"; last = performance.now(); raf = requestAnimationFrame(step); };
+    row.append(play, range, val); fig.append(row); set(par.value);
+  }
+  return fig;
+}
+function renderInline(el, text) {
+  const p = L.protectMath(text || "");
+  if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear([el]);
+  el.innerHTML = L.restoreMath(esc(p.text), p.math, true);
+  return typeset(el);
+}
+// While an answer streams, re-render at most every 800 ms, then once at the end.
+function streamer(el) {
+  let last = 0, timer = null, latest = "";
+  return {
+    push(t) {
+      latest = t;
+      const wait = 800 - (Date.now() - last);
+      if (wait <= 0) { last = Date.now(); renderMd(el, latest); }
+      else if (!timer) timer = setTimeout(() => { timer = null; last = Date.now(); renderMd(el, latest); }, wait);
+    },
+    done(t) { clearTimeout(timer); timer = null; return renderMd(el, t); },
+  };
+}
+const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ---------- course material (files published next to the page) ----------
+async function getFile(id) {
+  if (!S.files.has(id)) {
+    const r = await fetch("materials/" + id + ".md");
+    if (!r.ok) throw new Error("No such file: " + id);
+    S.files.set(id, await r.text());
+  }
+  return S.files.get(id);
+}
+const fileTitle = (id) => (S.index.files.find((f) => f.id === id) || {}).title || id;
+function sourceLabel(s) {
+  const range = s.from == null && s.to == null ? "" : s.from === s.to || s.to == null ? " · slide " + s.from : " · slides " + (s.from ?? 1) + "–" + s.to;
+  return fileTitle(s.file) + range;
+}
+function fillFileSelect(sel, course) {
+  const files = S.index.files.filter((f) => !course || f.course.toLowerCase() === course.toLowerCase());
+  sel.replaceChildren(new Option("None", ""), ...(files.length ? files : S.index.files).map((f) => new Option(f.course + " · " + f.title, f.id)));
+}
+function readSource(sel, from, to) {
+  if (!sel.value) return null;
+  const s = { file: sel.value }, a = from.value.trim(), b = to.value.trim();
+  if (a !== "") s.from = Number(a);
+  if (b !== "") s.to = Number(b); else if (a !== "") s.to = Number(a);
+  return s;
+}
+const readSlidesTool = {
+  name: "read_slides",
+  description: "Read slides from one course file. Returns the Markdown-with-LaTeX text of slides numbered from..to of the file with this id (omit from and to for the whole file; long results are cut). File ids, slide numbers and titles are listed under \"Other material\".",
+  inputSchema: { type: "object", properties: { file: { type: "string" }, from: { type: "integer" }, to: { type: "integer" } }, required: ["file"] },
+  async execute(input) {
+    const id = String(input.file);
+    if (!S.index.files.some((f) => f.id === id)) throw new Error("No such file: " + id);
+    const text = L.sliceSections(await getFile(id), input.from == null ? undefined : Number(input.from), input.to == null ? undefined : Number(input.to));
+    if (!text) return "No such slides in " + id + ".";
+    // Saved with the answer, so later questions get these slides as material (tool rounds are not replayed).
+    if (S.busy) { const r = { file: id }; if (input.from != null) r.from = Number(input.from); if (input.to != null) r.to = Number(input.to); S.busy.reads.push(r); }
+    return L.capToolResult(text);
+  },
+};
+
+// ---------- saved chats (see CatchupLib.chatStore: this page load writes only its own chunks) ----------
+const SESSION = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function chatOf(id) {
+  if (!S.chats.has(id)) S.chats.set(id, L.chatStore(S.db, id, SESSION));
+  return S.chats.get(id);
+}
+
+// ---------- the open item: one concept at a time; a concept's panel is built once and kept ----------
+const T = window.MarginTree;
+const isWide = () => !app.classList.contains("narrow");
+function panelOf(id) {
+  if (!S.panels.has(id)) S.panels.set(id, buildPanel(id));
+  return S.panels.get(id);
+}
+function buildPanel(id) {
+  const c = () => S.concepts.get(id);
+  const P = { id, turns: [], loaded: false, err: new Map() };
+  P.el = h("article", "concept");
+
+  const head = h("div", "c-head");
+  P.title = h("h2"); P.seg = h("div", "seg needs-db");
+  for (const [s, label] of Object.entries(STATUS)) { const b = h("button", "", label); b.type = "button"; b.dataset.s = s; b.onclick = () => save(id, { status: s }); P.seg.append(b); }
+  head.append(P.title, P.seg);
+  P.note = h("p", "c-note");
+  P.msg = h("div", "notice"); P.msg.hidden = true;
+
+  // course material
+  const src = h("div", "sources c-material"), srcHead = h("div", "block-head");
+  srcHead.append(h("span", "mono", "COURSE MATERIAL"));
+  const srcToggle = h("button", "btn quiet needs-db", "Attach"); srcToggle.type = "button";
+  srcHead.append(srcToggle);
+  P.srcList = h("ul"); P.srcNone = h("div", "notice", "Nothing attached. Claude answers from general knowledge and may look up your slides itself.");
+  const edit = h("div", "src-edit"); edit.hidden = true;
+  const sel = h("select"), from = h("input"), to = h("input"), addB = h("button", "btn", "Attach");
+  sel.id = "src-file-" + id; from.id = "src-from-" + id; to.id = "src-to-" + id;
+  sel.setAttribute("aria-label", "File"); from.type = to.type = "number"; from.placeholder = "from"; to.placeholder = "to"; from.min = to.min = "0";
+  from.setAttribute("aria-label", "From slide"); to.setAttribute("aria-label", "To slide"); addB.type = "button";
+  edit.append(sel, from, to, addB);
+  srcToggle.onclick = () => { edit.hidden = !edit.hidden; if (!edit.hidden) fillFileSelect(sel, c().course); };
+  addB.onclick = () => { const s = readSource(sel, from, to); if (!s) return; edit.hidden = true; from.value = to.value = ""; save(id, { sources: [...(c().sources || []), s] }); };
+  src.append(srcHead, P.srcList, P.srcNone, edit);
+
+  // the explanation is the root of the chat tree
+  P.root = h("div", "root");
+  const exHead = h("div", "block-head");
+  exHead.append(h("span", "mono", "EXPLANATION"));
+  P.explBtn = h("button", "btn needs-claude", "Explain"); P.explBtn.type = "button";
+  P.explBtn.onclick = () => enqueue({ id, explain: true });
+  const conciseBtn = h("button", "btn needs-claude", "Concise"); conciseBtn.type = "button";
+  conciseBtn.title = "A shorter explanation: intuition and plot kept, the in-depth part cut to the essentials";
+  conciseBtn.onclick = () => enqueue({ id, explain: true, concise: true });
+  P.stop = h("button", "btn", "Stop"); P.stop.type = "button"; P.stop.hidden = true;
+  P.stop.onclick = () => S.busy && S.busy.ctl.abort();
+  const exBtns = h("div"); exBtns.style.cssText = "display:flex;gap:6px";
+  exBtns.append(P.stop, conciseBtn, P.explBtn);
+  exHead.append(exBtns);
+  P.expl = h("div", "prose");
+  P.anim = h("div", "anims"); P.anim.hidden = true;
+  P.root.append(exHead, P.expl, P.anim);
+
+  // the chat: a tree hanging from the explanation
+  const fkey = "catchup.focus." + id;
+  let saved = null; try { saved = localStorage.getItem(fkey); } catch {}
+  P.V = T.view({
+    look: () => (isWide() ? "side" : "nested"),
+    root: () => P.root, rootTitle: "Explanation", foldRoot: true, focus: saved,
+    answer: (t) => { const e = h("div", "prose"); renderMd(e, t.content); return e; },
+    text: (el, s) => renderInline(el, s),
+    quick: Object.entries(QUICK),
+    ask: (parent, q, quote) => askChat(id, parent, q, quote),
+    retry: (n) => enqueue({ id, turn: n.id }),
+    canAsk: () => !!S.sample,
+    state: (n) => (S.busy && S.busy.id === id && S.busy.turn === n.id ? "running" : S.queue.some((r) => r.id === id && r.turn === n.id) ? "queued" : ""),
+    noAnswer: (n) => P.err.get(n.id),
+    stop: () => S.busy && S.busy.ctl.abort(),
+    onFocus: (f) => { try { if (f) localStorage.setItem(fkey, f); else localStorage.removeItem(fkey); } catch {} if (S.cur === id) drawMap(); },
+  });
+
+  const foot = h("div", "foot"), del = h("button", "btn quiet danger needs-db", "Delete concept"); del.type = "button";
+  del.onclick = () => {
+    if (del.dataset.armed) return removeConcept(id);
+    del.dataset.armed = "1"; del.textContent = "Really delete?";
+    setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete concept"; }, 4000);
+  };
+  foot.append(h("span"), del);
+  P.el.append(head, P.note, P.msg, src, P.V.el, foot);
+  updatePanel(P, c());
+  P.V.draw([]);
+  return P;
+}
+function loadChat(P) {
+  return chatOf(P.id).load().then((turns) => { P.turns = turns; P.loaded = true; P.V.draw(turns); if (S.cur === P.id) drawMap(); })
+    .catch(() => showMsg(P, "The saved chat can't be reached right now.", true));
+}
+
+function updatePanel(P, c) {
+  if (P.shownTitle !== c.title) { P.shownTitle = c.title; renderInline(P.title, c.title); }
+  for (const b of P.seg.children) b.setAttribute("aria-pressed", String(b.dataset.s === c.status));
+  P.note.hidden = !c.note; P.note.textContent = c.note || "";
+  renderSources(P, c);
+  const streaming = S.busy && S.busy.id === c.id && S.busy.explain;
+  if (!streaming && P.shownExpl !== c.explanation) {
+    P.shownExpl = c.explanation;
+    if (c.explanation) renderMd(P.expl, c.explanation);
+    else P.expl.replaceChildren(h("p", "empty", "No explanation yet."));
+  }
+  // animations: Manim videos rendered in Claude Code and published next to the page as animations/*.mp4
+  const anims = c.animations.filter((a) => a && /^animations\/[\w.-]+\.mp4$/.test(a.src));
+  const sig = JSON.stringify(anims);
+  if (P.animSig !== sig) {
+    P.animSig = sig; P.anim.hidden = !anims.length;
+    P.anim.replaceChildren(h("span", "mono", "ANIMATIONS"), ...anims.map((a) => {
+      const f = h("figure", "anim"), v = h("video"), cap = h("figcaption", "notice");
+      v.src = a.src; v.controls = true; v.preload = "metadata"; v.playsInline = true;
+      renderInline(cap, String(a.title || "")); f.append(v, cap); return f;
+    }));
+  }
+  P.explBtn.textContent = c.explanation ? "Regenerate" : "Explain";
+  P.explBtn.classList.toggle("primary", !c.explanation);
+}
+
+function renderSources(P, c) {
+  const { missing } = L.resolveSources(c.sources, S.index);
+  P.srcList.replaceChildren(...(c.sources || []).map((s, i) => {
+    const li = h("li", missing.includes(s.file) ? "missing" : "", missing.includes(s.file) ? "missing: " + sourceLabel(s) : null);
+    const f = S.index.files.find((g) => g.id === s.file);
+    if (f && f.pdf) {   // the original PDF is published next to the page; the reader opens it at the first attached slide
+      const sec = s.from == null ? null : f.sections.find((x) => x.n === s.from);
+      const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open in Margin";
+      a.onclick = () => location.assign(L.readerUrl(s.file, sourceLabel(s), sec && sec.page, "next.html")); li.append(a);
+    } else if (!missing.includes(s.file)) li.textContent = sourceLabel(s);
+    const x = h("button", "needs-db", "×"); x.type = "button"; x.title = "Remove this source";
+    x.onclick = () => save(c.id, { sources: c.sources.filter((_, j) => j !== i) });
+    li.append(x); return li;
+  }));
+  P.srcNone.hidden = (c.sources || []).length > 0;
+}
+function showMsg(P, text, isErr) { P.msg.hidden = !text; P.msg.className = "notice" + (isErr ? " err" : ""); P.msg.textContent = text || ""; }
+
+function openConcept(id) {
+  if (!S.concepts.has(id)) return;
+  S.cur = id;
+  try { localStorage.setItem("catchup.open", id); } catch {}
+  const P = panelOf(id);
+  document.getElementById("state").hidden = true;
+  view.replaceChildren(P.el);
+  P.V.redraw();
+  if (!P.loaded) loadChat(P);
+  for (const r of list.querySelectorAll(".row")) r.classList.toggle("on", r.dataset.id === id);
+  const sec = list.querySelector('details.course[data-course="' + CSS.escape(S.concepts.get(id).course) + '"]');
+  if (sec) sec.open = true;
+  renderInline(document.getElementById("navCur"), S.concepts.get(id).title);
+  setNav(false);
+  drawMap();
+}
+function drawMap() {
+  const P = S.cur && S.panels.get(S.cur), box = document.getElementById("mapbox");
+  box.hidden = !P;
+  if (P) document.getElementById("map").replaceChildren(P.V.map((nid) => { P.V.setFocus(nid); setNav(false); }));
+}
+function setNav(open) {
+  app.classList.toggle("nav-open", open);
+  document.getElementById("navBtn").setAttribute("aria-expanded", String(open));
+}
+document.getElementById("old-page").onclick = () => location.assign("index.html");   // until the switch
+document.getElementById("navBtn").onclick = () => setNav(!app.classList.contains("nav-open"));
+// Wide (about 1000 px and up): sidebar + side-by-side chat. Narrow: fold-out on top + nested chat.
+new ResizeObserver(() => {
+  const narrow = app.clientWidth < 1000;
+  if (narrow === app.classList.contains("narrow")) return;
+  app.classList.toggle("narrow", narrow);
+  const P = S.cur && S.panels.get(S.cur); if (P) P.V.redraw();
+}).observe(app);
+
+// ---------- asking Claude ----------
+// A question is saved first (so it keeps its place in the tree), then waits in S.queue; one request runs at a time.
+async function askChat(id, parentNode, question, quote) {
+  if (!S.sample) return;
+  const P = panelOf(id), tree = P.V.tree();
+  const parent = parentNode == null ? null : tree.get(parentNode) && tree.get(parentNode).a && tree.get(parentNode).a.id;
+  if (parentNode != null && !parent) return;
+  const key = JSON.stringify([id, parent, quote || "", question]);
+  const waiting = (t) => t.role === "user" && (t.parent || null) === parent && (t.quote || "") === (quote || "") && t.content === question &&
+    ((S.busy && S.busy.turn === t.id) || S.queue.some((r) => r.turn === t.id));
+  if (S.asking.has(key) || P.turns.some(waiting)) return;   // the same request twice is dropped
+  S.asking.add(key);
+  try {
+    const t = { id: T.newId(), parent, role: "user", content: question, at: Date.now() };
+    if (quote) t.quote = quote;
+    await chatOf(id).append(t);
+    P.turns = [...P.turns, t];
+    enqueue({ id, turn: t.id }, true);
+    P.V.draw(P.turns); P.V.setFocus(t.id);
+  } catch (e) { showMsg(P, "The question could not be saved.", true); }
+  finally { S.asking.delete(key); }
+}
+const sameReq = (a, b) => a && b && a.id === b.id && !!a.explain === !!b.explain && !!a.concise === !!b.concise && (a.turn || null) === (b.turn || null);
+function enqueue(r, quiet) {
+  if (!S.sample || sameReq(S.busy, r) || S.queue.some((x) => sameReq(x, r))) return;
+  S.queue.push(r);
+  if (S.busy) {
+    const P = S.panels.get(r.id);
+    if (P && r.explain) showMsg(P, "Queued: starts when the answer in progress finishes.");
+    else if (P && !quiet) P.V.draw(P.turns);
+  } else next();
+}
+function next() {
+  const r = S.queue.shift();
+  if (r) run(r);
+}
+async function run(r) {
+  const id = r.id, c = S.concepts.get(id), P = S.panels.get(id);
+  if (!S.sample || !c || !P) return next();
+  const ctl = new AbortController();
+  S.busy = { ...r, ctl, reads: [] };
+  let outEl, node;
+  try {
+    let path = [];
+    if (r.explain) {
+      P.stop.hidden = false; showMsg(P, "");
+      outEl = P.expl; P.expl.replaceChildren(h("p", "empty", "Thinking…"));
+    } else {
+      const prior = await chatOf(id).load();            // fresh read: another device may have added turns
+      P.turns = prior; P.err.delete(r.turn);
+      const tree = P.V.draw(prior);
+      node = tree.get(r.turn);
+      if (!node || !node.q || node.a) return;             // answered meanwhile, or gone
+      path = tree.pathTurns(node.parent);
+      outEl = P.V.liveEl(r.turn);
+      if (!outEl) return;
+      outEl.classList.add("prose");
+    }
+    const sourceTexts = [];
+    const earlier = r.explain ? [] : [...(c.explanationReads || []), ...path.flatMap((t) => t.reads || [])];
+    for (const s of L.resolveSources(L.withReads(c.sources, earlier), S.index).found) {
+      const text = L.sliceSections(await getFile(s.file), s.from, s.to);
+      if (text) sourceTexts.push({ label: s.file + " (" + sourceLabel(s) + (s.read ? ", opened in an earlier answer" : "") + ")", text });
+    }
+    const question = r.explain ? "Explain this concept." : T.withQuote(node.q.content, node.q.quote);
+    const input = L.buildInput({ concept: c, sourceTexts, indexText: L.courseIndexText(S.index, c.course, c.sources || []),
+      explanation: r.explain ? null : c.explanation, turns: path, question, concise: !!r.concise });
+    const st = streamer(outEl);
+    const opts = { cache: false, signal: ctl.signal, modelTier: r.explain ? "complex" : "default", onText: ({ text }) => st.push(text) };
+    if (S.tools) opts.tools = [readSlidesTool];
+    const { text, truncated } = await S.sample(input, opts);
+    await st.done(text);
+    const reads = S.busy.reads;
+    if (r.explain) { P.shownExpl = text; await save(id, { explanation: text, explanationReads: reads }); }
+    else {
+      const a = { id: T.newId(), parent: node.q.id, role: "assistant", content: text, at: Date.now(), reads };
+      await chatOf(id).append(a);
+      P.turns = [...P.turns, a];
+    }
+    if (truncated) showMsg(P, "The answer was cut short. Ask for less at a time.");
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "not_granted" || code === "sampling_disabled" || code === "not_declared" || code === "capability_disabled") claudeOff();
+    if (r.explain) {
+      P.shownExpl = undefined;
+      showMsg(P, code === "cancelled" ? "" : (ERR[code] || "The explanation was interrupted.") + " Use the Explain button to try again.", code !== "cancelled");
+    } else P.err.set(r.turn, code === "cancelled" ? "Stopped." : ERR[code] || "The answer was interrupted and was not saved.");
+  } finally {
+    S.busy = null; P.stop.hidden = true;
+    const cur = S.concepts.get(id); if (cur) updatePanel(P, cur);
+    P.V.draw(P.turns);
+    if (S.cur === id) drawMap();
+    next();
+  }
+}
+function claudeOff() {
+  S.queue = []; S.sample = null; app.dataset.claude = "off"; document.getElementById("claude-note").hidden = false;
+  for (const P of S.panels.values()) P.V.redraw();
+}
+
+// ---------- saving ----------
+async function save(id, patch) {
+  if (!S.db) return;
+  try { await S.db.doc("concepts/" + id).update(patch); }
+  catch (e) { const P = S.panels.get(id); if (P) showMsg(P, "That change could not be saved.", true); }
+}
+async function removeConcept(id) {
+  if (!S.db) return;
+  try {
+    await chatOf(id).removeAll();
+    await S.db.doc("concepts/" + id).delete();
+  } catch (e) { const P = S.panels.get(id); if (P) showMsg(P, "The concept could not be deleted.", true); }
+}
+
+// Reorder: the course's own order values are reused, sorted, and handed out in the new sequence,
+// so the section keeps its place among the other sections.
+function moveBefore(id, targetId) {
+  const m = S.concepts.get(id), t = S.concepts.get(targetId);
+  if (!m || !t || id === targetId) return;
+  const seq = [...S.concepts.values()].filter((x) => x.course === t.course && x.id !== id).sort(byOrder);
+  let prev = -Infinity;
+  const orders = [...seq, m].map((x) => x.order).sort((a, b) => a - b).map((o) => (prev = o > prev ? o : prev + 1e-6));   // ties made strict
+  seq.splice(seq.indexOf(t), 0, m);
+  seq.forEach((x, i) => {
+    const p = {};
+    if (x.order !== orders[i]) p.order = orders[i];
+    if (x === m && m.course !== t.course) p.course = t.course;
+    if (Object.keys(p).length) save(x.id, p);
+  });
+}
+
+// Rename a section in place: the header turns into a text box; Enter or leaving it saves, Esc cancels.
+function renameBand(h2, k) {
+  const inp = h("input"); inp.type = "text"; inp.value = k; inp.setAttribute("aria-label", "Section name");
+  let done = false;
+  const finish = (ok) => {
+    if (done) return; done = true;
+    const v = inp.value.trim(); inp.replaceWith(h2);
+    if (ok && v && v !== k) for (const c of S.concepts.values()) if (c.course === k) save(c.id, { course: v });
+  };
+  inp.onclick = (e) => e.preventDefault();        // a click inside the summary would fold the section
+  inp.onkeyup = (e) => e.preventDefault();        // so would Space
+  inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
+  h2.replaceWith(inp); inp.focus(); inp.select();
+}
+
+// ---------- the list ----------
+function rowOf(c) {
+  if (S.rows.has(c.id)) return S.rows.get(c.id);
+  const r = h("button", "row"), t = h("span", "t"), pill = h("span", "pill");
+  r.type = "button"; r.dataset.id = c.id; r.append(t, pill); r._t = t; r._pill = pill;
+  r.onclick = () => openConcept(c.id);
+  // drag a concept onto another one to put it just above (and into its section), or onto a section header
+  r.draggable = true; r.ondragstart = (e) => e.dataTransfer.setData("text/x-concept", c.id);
+  r.ondragend = () => { for (const el of document.querySelectorAll(".drop, .drop-before")) el.classList.remove("drop", "drop-before"); };
+  r.ondragover = (e) => { if (!e.dataTransfer.types.includes("text/x-concept")) return; e.preventDefault(); e.stopPropagation(); r.classList.add("drop-before"); };
+  r.ondragleave = () => r.classList.remove("drop-before");
+  r.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); r.ondragend(); moveBefore(e.dataTransfer.getData("text/x-concept"), c.id); };
+  S.rows.set(c.id, r);
+  return r;
+}
+function updateRow(c) {
+  const r = rowOf(c);
+  if (r._shown !== c.title) { r._shown = c.title; renderInline(r._t, c.title); }
+  r._pill.dataset.s = c.status; r._pill.textContent = STATUS[c.status] || c.status;
+}
+
+function onConcepts(snap) {
+  clearTimeout(loadTimer);
+  const ids = new Set();
+  for (const doc of snap.docs) {
+    ids.add(doc.id);
+    if (S.snaps.get(doc.id) === doc) continue;
+    S.snaps.set(doc.id, doc);
+    const data = doc.data() || {};
+    const c = { id: doc.id, title: String(data.title || "Untitled"), course: String(data.course || "Other"), note: data.note || "",
+      status: STATUS[data.status] ? data.status : "new", order: Number(data.order) || 0, sources: Array.isArray(data.sources) ? data.sources : [],
+      explanation: data.explanation || null, explanationReads: Array.isArray(data.explanationReads) ? data.explanationReads : [],
+      animations: Array.isArray(data.animations) ? data.animations : [] };
+    S.concepts.set(doc.id, c);
+    updateRow(c);
+    if (S.panels.has(doc.id)) updatePanel(S.panels.get(doc.id), c);
+    if (S.cur === doc.id) renderInline(document.getElementById("navCur"), c.title);
+  }
+  for (const id of [...S.concepts.keys()]) if (!ids.has(id)) {
+    S.concepts.delete(id); S.snaps.delete(id); S.rows.get(id)?.remove(); S.rows.delete(id); S.panels.delete(id); S.chats.delete(id);
+    if (S.cur === id) { S.cur = null; view.replaceChildren(); drawMap(); try { localStorage.removeItem("catchup.open"); } catch {} }
+  }
+  layout();
+}
+
+const byOrder = (a, b) => a.order - b.order || a.title.localeCompare(b.title);
+function layout() {
+  const all = [...S.concepts.values()].sort(byOrder);
+  const courses = [...new Set(all.map((c) => c.course))];
+  const sig = courses.map((k) => k + ":" + all.filter((c) => c.course === k).map((c) => c.id).join(",")).join("|");
+  if (sig !== S.layout) {
+    S.layout = sig;
+    // Sections start folded; a rebuild keeps the ones you opened.
+    const open = new Set([...list.querySelectorAll("details.course[open]")].map((s) => s.dataset.course));
+    list.replaceChildren(...courses.map((k) => {
+      const sec = h("details", "course"), head = h("summary", "course-head"), rows = h("div", "rows");
+      sec.dataset.course = k; sec.open = open.has(k) || (S.cur && S.concepts.get(S.cur).course === k);
+      sec.ondragover = (e) => { if (e.dataTransfer.types.includes("text/x-concept")) { e.preventDefault(); sec.classList.add("drop"); } };
+      sec.ondragleave = (e) => { if (!sec.contains(e.relatedTarget)) sec.classList.remove("drop"); };
+      sec.ondrop = (e) => { e.preventDefault(); sec.classList.remove("drop"); const id = e.dataTransfer.getData("text/x-concept");
+        if (S.concepts.get(id) && S.concepts.get(id).course !== k) save(id, { course: k }); };
+      const h2 = h("h2", "", k), ren = h("button", "btn quiet needs-db", "Rename"), right = h("span");
+      ren.type = "button"; ren.onclick = (e) => { e.preventDefault(); e.stopPropagation(); renameBand(h2, k); };
+      right.append(h("span", "mono count"), ren);
+      head.append(h2, right);
+      rows.append(...all.filter((c) => c.course === k).map((c) => S.rows.get(c.id)));
+      sec.append(head, rows);
+      return sec;
+    }));
+    document.getElementById("course-list").replaceChildren(...courses.map((k) => new Option(k, k)));
+  }
+  for (const r of list.querySelectorAll(".row")) r.classList.toggle("on", r.dataset.id === S.cur);
+  if (!S.restored && all.length) {   // first draw: reopen the concept open last time
+    S.restored = true;
+    let id = null; try { id = localStorage.getItem("catchup.open"); } catch {}
+    if (id && S.concepts.has(id)) openConcept(id);
+  }
+  // filter + counts
+  const counts = { all: all.length, new: 0, shaky: 0, got: 0 };
+  for (const c of all) counts[c.status]++;
+  for (const c of all) S.rows.get(c.id).hidden = S.filter !== "all" && c.status !== S.filter;
+  for (const sec of list.querySelectorAll("details.course")) {
+    const rows = [...sec.querySelectorAll(".row")], shown = rows.filter((r) => !r.hidden).length;
+    sec.hidden = shown === 0;
+    sec.querySelector(".count").textContent = shown === rows.length ? String(rows.length) : shown + " of " + rows.length;
+  }
+  document.getElementById("chips").replaceChildren(...[["all", "All"], ...Object.entries(STATUS)].map(([k, label]) => {
+    const b = h("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(S.filter === k));
+    b.append(h("span", "n", String(counts[k])));
+    b.onclick = () => { S.filter = k; try { localStorage.setItem("catchup.filter", k); } catch {} layout(); };
+    return b;
+  }));
+  document.getElementById("tally").textContent = all.length
+    ? counts.got + " of " + all.length + " gaps closed" + (counts.shaky ? " · " + counts.shaky + " shaky" : "")
+    : "Gaps from your courses, each with an explanation and its own chat.";
+  const state = document.getElementById("state");
+  if (!all.length) showState("No concepts yet.", "Use “Add a concept” in the list: name it, pick the course, and attach the lecture it came from.");
+  else if (!S.cur) showState("Pick a concept from the list.", "Its explanation opens here, with its chat beside it.");
+  else state.hidden = true;
+}
+
+function showState(strong, rest) { const s = document.getElementById("state"); s.hidden = false; s.replaceChildren(h("strong", "", strong), document.createTextNode(rest)); }
+
+// ---------- add form ----------
+const addForm = document.getElementById("add-form"), addFile = document.getElementById("add-file"), addCourse = document.getElementById("add-course");
+fillFileSelect(addFile, "");
+addCourse.addEventListener("input", () => { const keep = addFile.value; fillFileSelect(addFile, addCourse.value.trim()); addFile.value = keep; if (addFile.selectedIndex < 0) addFile.selectedIndex = 0; });
+addForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("add-msg"), title = document.getElementById("add-title").value.trim(), course = addCourse.value.trim();
+  if (!title || !course || !S.db) return;
+  const s = readSource(addFile, document.getElementById("add-from"), document.getElementById("add-to"));
+  try {
+    await S.db.collection("concepts").add({ title, course, note: document.getElementById("add-note").value.trim(), status: "new",
+      order: Date.now(), createdAt: Date.now(), sources: s ? [s] : [], explanation: null });
+    addForm.reset(); msg.textContent = "Added."; setTimeout(() => { msg.textContent = ""; }, 2500);
+  } catch (err) { msg.textContent = err && err.code === "quota_exceeded" ? "The page's storage is full. Delete a concept first." : "Could not save. Try again."; }
+});
+
+// ---------- start ----------
+let loadTimer = null;
+fetch("materials/index.json").then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })).then((idx) => {
+  S.index = idx && Array.isArray(idx.files) ? idx : { files: [] };
+  fillFileSelect(addFile, addCourse.value.trim());
+  for (const [id, P] of S.panels) renderSources(P, S.concepts.get(id));
+});
+
+const claude = window.claude;
+if (!claude || !claude.use) {
+  app.dataset.claude = "off"; app.dataset.db = "off";
+  showState("Open this page on claude.ai to see your concepts.", "They are saved with the page there, together with their explanations and chats.");
+} else {
+  claude.use("sample").then(async (sample) => {
+    if (!sample) return claudeOff();
+    S.sample = sample; app.dataset.claude = "on";
+    try { S.tools = !!(await sample.limits()).tools; } catch { S.tools = false; }
+    for (const P of S.panels.values()) P.V.redraw();
+  });
+  claude.use("db").then((db) => {
+    if (!db) { app.dataset.db = "off"; return showState("Your saved concepts can't be reached in this view.", "Sign in to claude.ai and open the page there."); }
+    S.db = db; app.dataset.db = "on";
+    loadTimer = setTimeout(() => showState("Still loading…", "The saved concepts can't be reached yet. They will appear here as soon as the connection answers."), 10000);
+    db.collection("concepts").onSnapshot(onConcepts, () => { clearTimeout(loadTimer); if (!S.concepts.size) showState("Your saved concepts can't be reached right now.", "Reload the page to try again."); });
+  });
+}
+})();
+</script>
+</body>
+</html>

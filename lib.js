@@ -206,10 +206,10 @@
   }
 
   // The address that opens a source's PDF in the reader page (Margin, published as reader.html).
-  function readerUrl(file, name, page) {
+  function readerUrl(file, name, page, back) {
     const q = new URLSearchParams({ file: "materials/" + file + ".pdf", name });
     if (page) q.set("page", page);
-    q.set("back", "index.html");
+    q.set("back", back || "index.html");
     return "reader.html#" + q;
   }
 

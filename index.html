@@ -155,7 +155,8 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
   <header class="top">
     <h1>Carrel</h1>
     <div class="tally" id="tally">Gaps from your courses, each with an explanation and its own chat.</div>
-    <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>  </header>
+    <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+    <div><button class="btn" id="try-next" type="button">Try the new page: tree chat, one list</button></div>  </header>
 
   <details class="add needs-db" id="add">
     <summary>+ Add a concept</summary>
@@ -192,6 +193,7 @@ window.MathJax = {
 (() => {
 "use strict";
 const L = window.CatchupLib;
+document.getElementById("try-next").onclick = () => location.assign("next.html");   // until the switch
 const app = document.getElementById("app"), list = document.getElementById("list");
 const STATUS = { new: "New", shaky: "Shaky", got: "Got it" };
 const QUICK = {

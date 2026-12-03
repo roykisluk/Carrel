@@ -191,3 +191,8 @@ test("readerUrl names the PDF, its title, the page and the way back", () => {
   assert.equal(q(L.readerUrl("macro/x", "A & B")).has("page"), false);
   assert.equal(q(L.readerUrl("macro/x", "A & B")).get("name"), "A & B");
 });
+
+test("readerUrl can lead back to another page", () => {
+  assert.match(L.readerUrl("ci/lecture-4", "Lecture 4", 22, "next.html"), /&back=next\.html$/);
+  assert.match(L.readerUrl("ci/lecture-4", "Lecture 4"), /&back=index\.html$/);
+});
