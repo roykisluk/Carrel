@@ -3,7 +3,8 @@
 What this is: the PDF reader Carrel opens papers in (`reader.js` + `reader.css`, mounted by the page with
 `MarginReader.mount`; `tree.js` is the branching chat used by both; `py/worker.js` runs Python in a web worker), and
 `tools/pack.py`, which rebuilds the packed files the page needs. Until 2026-12-03 it was its own repository and page,
-Margin; it was folded into Carrel then and the Margin repository archived. The lesson log below is Margin's.
+Margin; it was folded into Carrel then. Since 2026-12-11 Margin is a project of its own again: an iPad + Mac app for
+any PDF. This reader stays for course slides. The lesson log below is shared up to that date.
 
 ## Rules
 
@@ -19,6 +20,8 @@ Margin; it was folded into Carrel then and the Margin repository archived. The l
   `pack.py`, publish a copy, test it on claude.ai, and only then replace `expected.sha256` with its hashes and note
   it below.
 - The page runs only on claude.ai. A version for anywhere else is a separate design.
+- This reader gets fixes, not new features; those go to the Margin app. Until that app works, copy a change to
+  `reader.js`, `reader.css` or `tree.js` to the Margin repository; after that, only a change to `tree.js` or the prompt.
 - Changing a storage rule changes who can read people's notes: say so in the commit message.
 
 ## Lesson log
@@ -76,3 +79,6 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   finger lifts, not when it lands. Also, a page zoomed wider than the view had its left side out of reach (a centred
   flex child overflows both ways): `.pages` is now `max-content` wide. Checked with synthetic touches in headless
   Chrome at iPad size, not on a real iPad. No momentum after the fingers lift.
+- 2026-12-11. Symptom: `tools/pre-push` failed with "the reader tests failed" on a machine with Node 22, though every
+  test passes. Root cause: `node --test` with a folder name fails there ("Cannot find module"). Fix: name the files,
+  `reader/tools/*.test.mjs`.

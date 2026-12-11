@@ -14,7 +14,7 @@ papers. Each item has a saved explanation and a branching chat with Claude, grou
 - **Plots** inside answers: Claude writes a small JSON `plot` block; the page draws it, with a slider and Play for a
   parameter.
 - **Requests queue**: ask in several concepts at once; they run one after another.
-- **PDFs open in place** in the reader (`reader/`, once its own project, Margin), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
+- **PDFs open in place** in the reader (`reader/`), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
   subsections you name, and a folded Course files group for slides that items point to.
 - **A map** of the open item's chat tree, or of the open PDF's boxes.
 

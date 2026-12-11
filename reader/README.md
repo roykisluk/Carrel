@@ -9,6 +9,6 @@ and answers as a branching chat with that box. Margin notes and an export of the
 - `fonts/` – the font margin notes are exported in.
 - `tools/pack.py` – builds the packed Python runtime (`py/pyodide*`, `py/data/`) and `fonts/note-font.json`; they
   are git-ignored. Publish them, with `reader.js`, `reader.css`, `tree.js` and `py/worker.js`, beside the page.
-- Tests: `node --test reader/tools/` from the repository root.
+- Tests: `node --test reader/tools/*.test.mjs` from the repository root.
 
-It was its own project, Margin, until 2026-12-03. `NOTICE` lists the third-party code it loads; `LICENSE` is MIT.
+It comes from the Margin project, which is now a separate iPad and Mac app for any PDF. `NOTICE` lists the third-party code it loads; `LICENSE` is MIT.
