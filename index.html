@@ -160,8 +160,8 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
    upright) the sidebar folds up into a bar on top and the chat nests instead of sitting side by side. */
 html, body { margin: 0; }
 [hidden] { display: none !important; }
-.shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
-.nav { position: sticky; top: 0; height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 16px;
+.shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100dvh; }
+.nav { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: 16px;
   padding: 18px 14px 40px max(14px, env(safe-area-inset-left, 0px)); border-right: 1px solid var(--line); background: var(--surface); }
 .navbar { display: none; }
 .main { min-width: 0; padding: 22px max(22px, env(safe-area-inset-right, 0px)) 80px 22px; display: flex; flex-direction: column; gap: 16px; }
@@ -198,8 +198,8 @@ details.course > summary { padding: 4px 2px 6px; }
 .tq-col .prose, .tq-col .tq-live { font-size: 16px; }
 .pick { color: var(--muted); }
 .shell.doc-open .main { padding: 0; gap: 0; }
-#docview { height: 100vh; display: flex; flex-direction: column; min-width: 0; }
-.shell.narrow #docview { height: calc(100vh - 58px); }
+#docview { height: 100dvh; display: flex; flex-direction: column; min-width: 0; }
+.shell.narrow #docview { height: calc(100dvh - 58px); }
 .docbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .docbar .sp { flex: 1; }
 .docbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }

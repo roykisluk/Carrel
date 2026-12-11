@@ -69,3 +69,10 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   defaulted to off, and a stored "off" would keep it off even after a default change. Fix: the setting moved to a
   new key, `mq.concise2`, which defaults to on. A page that embeds the reader can hide the reader's name with
   `.brand { display: none }` (Carrel does); the reader itself is unchanged there.
+- 2026-12-11. Symptom: on an iPad two fingers on a page drew boxes and never scrolled. Root cause: `.overlay` has
+  `touch-action: none` (one finger draws), so the browser never scrolls there, and the first finger of any gesture
+  started a box, closed the open cards and dropped a half-typed question. Fix: `reader.js` scrolls and pinches by hand
+  from touch events on the viewer; a second finger cancels the box; for touch, cards and the composer close when the
+  finger lifts, not when it lands. Also, a page zoomed wider than the view had its left side out of reach (a centred
+  flex child overflows both ways): `.pages` is now `max-content` wide. Checked with synthetic touches in headless
+  Chrome at iPad size, not on a real iPad. No momentum after the fingers lift.
