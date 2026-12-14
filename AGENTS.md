@@ -1,5 +1,47 @@
 # Carrel — rules for agents
 
+## Rules
+
+- This repository and `../Margin` are public: no names, e-mails, home paths, team ID, bundle ID, device names, relay
+  address, course names or artifact links in a file or a commit message. `tools/pre-push` is the hook
+  (`ln -s ../../tools/pre-push .git/hooks/pre-push`); `tools/clean-check.sh` must pass before every commit (it exits 0
+  for a path that does not exist: check the paths). Commit under the no-reply address the history uses
+  (`git log -1 --format=%ae`).
+- Course material and the person's items never enter either repository, not even as test data. Test data is made up
+  from textbook examples.
+- Before the first edit in a repository: `git pull --rebase --autostash`. A task ends with its tests passing, a
+  lesson-log entry (symptom, root cause, fix) below if something non-obvious was learned, a commit to `main`, and
+  `git sync`. Never a bare push, a branch, a pull request or a force-push.
+- Claude: `claude-opus-5-5` (`claudeModel` in MarginCore), streaming, effort `medium` for chat and `high` for the saved
+  explanation. No API key anywhere: asking goes through the relay named by `MARGIN_RELAY` in `app/Local.xcconfig`.
+- A PDF file is never written to. Nothing in the shared folder is deleted by the app or by a tool.
+- The app compiles `../Margin/app/Margin/*.swift` and `../Margin/app/Core` (MarginCore): clone Margin beside this
+  repository. Private values (team ID, bundle ID, relay) live only in the git-ignored `app/Local.xcconfig` (copy
+  `app/Local.example.xcconfig`; Carrel's bundle ID differs from Margin's). Its web libraries are not in git:
+  `tools/web-libs.sh` fetches them (xcodegen runs it first).
+- Build folder: `app/build.noindex` (Spotlight skips it). UI tests run in an iPad simulator only, under `timeout 900`;
+  a timeout is a failure (XCTest can hang for good on a failed assertion). Never run a Debug build on the Mac with test
+  flags: it shares the real app's settings. Never uninstall the app from the iPad (that loses the picked folder):
+  install over it.
+
+## Building and checking
+
+- Build Carrel (also after changing Margin's Swift files or MarginCore):
+  `xcodegen -s app/project.yml`, then `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project
+  app/Carrel.xcodeproj -scheme Carrel -destination "id=<iPad simulator>" -derivedDataPath app/build.noindex build`
+  (`xcrun simctl list devices available | grep iPad` lists the simulators). Run xcodegen again after adding a file.
+- Swift: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer timeout 600 swift test --package-path app/CarrelCore`
+- Node: `node --test lib.test.mjs app/shim.test.mjs reader/tools/*.test.mjs`
+- UI: `timeout 900 xcodebuild -project app/Carrel.xcodeproj -scheme Carrel -destination "id=<booted iPad simulator>"
+  -derivedDataPath app/build.noindex test` (with Xcode's `DEVELOPER_DIR`). Screenshots: `xcrun xcresulttool export
+  attachments`.
+- Launch arguments (Debug only): `-demo` (Margin's: empties its library and chats, opens a generated three-page PDF,
+  never a picked folder), `-stub` (Margin's: answers without the relay), `-items` (Carrel's: back to the items page;
+  made-up folders under the temporary directory, seeded with four items in two sections, a lecture of three slides
+  and its PDF; the web view's saved data cleared), `-keep` (with `-items`: keep all that from the last launch). The
+  tests use `-demo -stub -items`. They drive the page by typing JavaScript into the text field `js` (Return evaluates
+  it in the page; helpers in `T`) and read `js-out` ("=" and the value, or "!" and the error).
+
 ## Lesson log
 
 Newest at the bottom. Each entry: symptom → root cause → fix.
@@ -41,3 +83,25 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   (`.<name>.json.icloud`): a `library.json` or question file not downloaded would read as absent, and the import's
   new entries (stamped now) would win over the person's own. A damaged document file in the folder, which `sync`
   skips, is listed under "Not in the folder after the import" and the tool exits 1, instead of being counted.
+- 2026-12-14. The app's shell (Task 4), checked in the iPad Pro 11-inch (M5) simulator, iOS 27.2. Check 1 passed: the
+  page's `localStorage` under `carrel://app/` survives the app being ended and started again (the open item came
+  back; `testRestartKeepsOpenItemAndStatus` waits 3 s before ending it, as WebKit writes it a moment later). Check 2
+  passed: with the web view hidden from accessibility (`accessibilityElementsHidden`), XCTest does not hang on the
+  page's `<details>`; the tests drive it through the `js` field. Contract confirmed in the web view: a reply with an
+  error string rejects the page's `postMessage` promise with an `Error` whose message is that string
+  (`testRejectedPost`). Xcode took MarginCore as a local package twice (once in `project.yml`, once through
+  CarrelCore's `Package.swift`): no `@_exported import` fallback needed.
+- 2026-12-14. Symptom: the UI test bundle "couldn't be loaded because its executable couldn't be located". Root cause:
+  the project was generated while `app/UITests` was empty, so the test target had no sources. Fix: run xcodegen again
+  after adding a file.
+- 2026-12-14. Symptom: the "Open the PDF" and "Library" tests failed to find the `js` field. Root cause: the test typed
+  the click and then waited for `js-out`, which leaves the screen with the page when the reader or the library is
+  pushed, so the helper typed the click again into a field that was gone. Fix: `run()` types a click that leaves the
+  page without waiting for its value; the test first waits until the button is drawn.
+- 2026-12-14. Decisions in the shell: every `DocStore` call (and `sync`) runs in order on one serial queue, the reply
+  on the main thread, so a slow iCloud sync never blocks the screen and `sync` always runs before the first `list`.
+  The app makes `<folder>/Carrel/db` when the picked folder is there (a `DocStore` never makes its shared folder, so
+  nothing would reach it before the first import). Every `carrel:` navigation is allowed (a reload after the material
+  changed, or after the web content process ended); anything else is cancelled, and a link the person taps opens in the
+  browser. `testExplanationDrawsEquationAndPlot` checks that every resource the page loaded came from `carrel:`. Not
+  checked by a test: links opening in the browser, the folder alert, the foreground sync.
