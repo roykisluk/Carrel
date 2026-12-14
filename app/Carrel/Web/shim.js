@@ -102,7 +102,7 @@
     function ask(messages, explain, signal, onPiece) {
       const id = "q" + Date.now().toString(36) + "-" + ++asked;
       return new Promise((ok, bad) => {
-        const onAbort = () => { post({ op: "stop", id }).catch(() => {}); bad(fail("cancelled")); };
+        const onAbort = () => { streams.delete(id); post({ op: "stop", id }).catch(() => {}); bad(fail("cancelled")); };
         if (signal) { if (signal.aborted) return bad(fail("cancelled")); signal.addEventListener("abort", onAbort, { once: true }); }
         streams.set(id, onPiece);
         call({ op: "ask", id, messages: JSON.stringify(messages), explain }).then(ok, bad)

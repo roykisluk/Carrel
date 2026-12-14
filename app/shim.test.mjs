@@ -166,6 +166,21 @@ test("sample: abort sends stop and rejects with cancelled", async () => {
   assert.ok(sent.some((m) => m.op === "stop" && m.id === ask.id));
 });
 
+test("sample: a piece that arrives after Stop is not drawn", async () => {
+  let id, end;   // the app replies to the ask only some time after stop; a piece may come in between
+  const s = make(async (m) => m.op === "hello" ? { claude: true } : m.op === "ask" ? new Promise((ok) => { id = m.id; end = ok; }) : undefined);
+  const sample = await s.claude.use("sample");
+  const ctl = new AbortController(), texts = [];
+  const p = sample([{ role: "user", content: "q" }], { signal: ctl.signal, onText: ({ text }) => texts.push(text) });
+  await tick();
+  s.app._piece(id, "before ");
+  ctl.abort();
+  await assert.rejects(p, (e) => e.code === "cancelled");
+  s.app._piece(id, "after");
+  end();
+  assert.deepEqual(texts, ["before "]);
+});
+
 test("sample: a reply that is a block runs execute and asks again with both new turns; the block is never shown", async () => {
   const { s, asks } = fakeApp({ replies: [block({ file: "demo/lecture-2", from: 3, to: 4 }), "From slide 3: the budget line pivots."] });
   const sample = await s.claude.use("sample");
