@@ -13,11 +13,11 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
     /// A database call, in order on `queue`; the answer goes back on the main thread.
     func docs(_ work: @escaping () throws -> Any?) {
       queue.async {
-        do {
-          let r = try work()
-          DispatchQueue.main.async { reply(r, nil) }
-        } catch {
-          DispatchQueue.main.async { reply(nil, error as? DocError == .missing ? "missing" : "failed") }
+        var r: Any?, code: String?
+        do { r = try work() } catch { code = error as? DocError == .missing ? "missing" : "failed" }
+        DispatchQueue.main.async {
+          reply(r, code)
+          if op != "list" { self.savesDue = max(0, self.savesDue - 1); self.reloadIfDue() }   // the page's save of an answer
         }
       }
     }
@@ -59,20 +59,29 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
         if Task.isCancelled { code = "cancelled" }
       } catch { code = askCode(error) }
       asks[id] = nil
+      if code == nil { savesDue += 1 }   // the page saves an answer once it has drawn it
       reply(nil, code)
       askEnded()
     }
   }
 
-  /// New material waits for the last answer to end, then reloads the page.
+  /// New material waits until no answer streams and the page has sent its save of each answer that ended (drawing
+  /// Markdown and MathJax first can take seconds), then reloads the page; 30 s at most for those saves.
+  // ponytail: counts writes, not which answer each belongs to; another write in that window stands in for a save.
   func askEnded() {
     guard asks.isEmpty, reloadLater else { return }
-    // ponytail: the page saves an answer just after its reply; 2 s covers that. Ask the page whether it is idle if not.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
-      guard asks.isEmpty, reloadLater else { return }
-      reloadLater = false
-      queue.async { DispatchQueue.main.async { self.web.reload() } }   // after the writes the page sent meanwhile
-    }
+    reloadFallback?.cancel()
+    let f = DispatchWorkItem { [self] in savesDue = 0; reloadIfDue() }
+    reloadFallback = f
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: f)
+    reloadIfDue()
+  }
+
+  func reloadIfDue() {
+    guard asks.isEmpty, reloadLater, savesDue == 0 else { return }
+    reloadLater = false
+    reloadFallback?.cancel()
+    queue.async { DispatchQueue.main.async { self.web.reload() } }   // after the writes the page sent meanwhile
   }
 
   /// A course file's PDF from the shared folder, in Margin's reader, at `page` (from 1; nil keeps the reader's place).

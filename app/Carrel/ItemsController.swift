@@ -18,6 +18,8 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
   var testing = false                               // `-items`: made-up folders, never the real ones
   var asks: [String: Task<Void, Never>] = [:]       // the answers streaming now, by the page's id
   var reloadLater = false                           // new material came while an answer streamed
+  var savesDue = 0                                  // answers ended whose save the page has not sent yet
+  var reloadFallback: DispatchWorkItem?             // reloads anyway if those saves never come
   static let askedKey = "carrelAskedFolder"
   static var support: URL {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Carrel")
