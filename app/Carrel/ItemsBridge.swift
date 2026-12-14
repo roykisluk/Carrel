@@ -17,7 +17,7 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
         do { r = try work() } catch { code = error as? DocError == .missing ? "missing" : "failed" }
         DispatchQueue.main.async {
           reply(r, code)
-          if op != "list" { self.savesDue = max(0, self.savesDue - 1); self.reloadIfDue() }   // the page's save of an answer
+          if op != "list" { self.awaitingSave = false; self.reloadIfDue() }   // the page's save of the answer
         }
       }
     }
@@ -59,26 +59,27 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
         if Task.isCancelled { code = "cancelled" }
       } catch { code = askCode(error) }
       asks[id] = nil
-      if code == nil { savesDue += 1 }   // the page saves an answer once it has drawn it
+      awaitingSave = code == nil   // the page saves an answer once it has drawn it (a tool round's end sets it too)
       reply(nil, code)
       askEnded()
     }
   }
 
-  /// New material waits until no answer streams and the page has sent its save of each answer that ended (drawing
-  /// Markdown and MathJax first can take seconds), then reloads the page; 30 s at most for those saves.
-  // ponytail: counts writes, not which answer each belongs to; another write in that window stands in for a save.
+  /// New material waits until no answer streams and the page has sent its save of the last answer that ended
+  /// (drawing Markdown and MathJax first can take seconds), then reloads the page; 30 s at most for that save.
+  // ponytail: any write after the last answer stands in for its save; with two answers ending close together, the
+  // first one's save may be the one that lets the reload through.
   func askEnded() {
     guard asks.isEmpty, reloadLater else { return }
     reloadFallback?.cancel()
-    let f = DispatchWorkItem { [self] in savesDue = 0; reloadIfDue() }
+    let f = DispatchWorkItem { [self] in awaitingSave = false; reloadIfDue() }
     reloadFallback = f
     DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: f)
     reloadIfDue()
   }
 
   func reloadIfDue() {
-    guard asks.isEmpty, reloadLater, savesDue == 0 else { return }
+    guard asks.isEmpty, reloadLater, !awaitingSave else { return }
     reloadLater = false
     reloadFallback?.cancel()
     queue.async { DispatchQueue.main.async { self.web.reload() } }   // after the writes the page sent meanwhile
