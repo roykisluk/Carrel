@@ -125,3 +125,18 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   (exit 0, a cold build of about 5 minutes); "away", simulated with a made-up UDID in `~/.config/carrel/device`, it
   failed quietly (6 days left, exit 1, no notification). Not exercised: the branch that renews a profile with under 6
   days left, and the notification (Margin's job showed both work).
+- 2026-12-14. Asking (Task 6). `ItemsBridge` runs one `Task` per ask id (`ItemsController.asks`): CarrelCore's
+  `askBody`, then MarginCore's `ask` with `ReaderController.relay`/`.session` (which `-stub` swaps), each piece awaited
+  into `CarrelApp._piece` so pieces keep their order, then the reply (or `askCode`'s code); Stop cancels the task,
+  which ends the stream without throwing, and the reply is then "cancelled". New material found while an answer
+  streams reloads the page 2 s after the last answer ends, through the store's queue, so the page's save of that
+  answer lands first (`ponytail:` comment; no test). Symptom: the first UI tests failed with "Can't find variable: S".
+  Root cause: the page's script is one closure; `S`, `askChat` and `chatOf` cannot be reached from the `js` field.
+  Fix: the tests click the page's own buttons (a quick button under the explanation asks from it) and read what it
+  saved through `window.claude` and `CatchupLib.chatStore`. Trap: `typeText` takes about 13 s for 350 characters,
+  longer than the stub's whole answer, so a watcher that must catch an answer mid-stream (Stop) is typed before the
+  question. The relay for real (`app/relay.test.mjs`, which reads `askSystem` and `claudeModel` from the Swift files):
+  2 rounds, 20 s, `execute` got the second file. Symptom, once: every `xcodebuild` in this tree failed "failed to read
+  asset tags" (actool: Margin's `Contents.json` "Operation not permitted") while the same actool from the shell read
+  it. Not explained; half an hour later the same command built and tested. A copy of both repositories outside
+  Downloads built meanwhile.
