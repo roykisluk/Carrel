@@ -182,3 +182,14 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   Margin's `Contents.json` "Operation not permitted"). Root cause: not known; macOS file protection on Downloads for
   the build service is the likely one. Fix: `rsync` both repositories (without `build.noindex`) to a folder outside
   Downloads and build and test there; it built at once.
+- 2026-12-14. Where the app stands at the end of its first day. Done: Tasks 1 to 4 and 6 to 10, and the review's
+  fixes. Open, all with the person (Task 5 Steps 4 to 7, then Tasks 11 and 12): the export has not been made yet; the
+  iPad still holds an earlier build, because the last reinstall could not reach it, so install the current `main`
+  before the checks; the probe is still in the code (Step 7 removes it; then rebuild the Mac copy as in Task 9). To
+  look at on the real export before trusting the import, from the review, whose findings file was kept outside the
+  repository: whether any note answer holds a figure (the import writes a paper's PDF but not those images, so the
+  export file would be their only copy once the page is deleted); whether the export holds a lone half of an emoji
+  (the import then stops, and says where); whether any edit-mode notes exist (each would become a reader question
+  with one unanswered turn). Left as it is: an over-long prompt shows the general "interrupted" line, since the relay
+  reports every failure the same way while streaming.
+
