@@ -110,7 +110,12 @@
         await ask(messages, explain, signal, (piece) => {
           text += piece;
           const t = text.trimStart();   // a reply that is (or may become) a tool block is held back
-          if (opts.onText && !fences.some((f) => f.startsWith(t) || t.startsWith(f))) opts.onText({ text });
+          if (!opts.onText || fences.some((f) => f.startsWith(t) || t.startsWith(f))) return;
+          let shown = text;             // and a tool block later in the reply is never shown, nor the start of one
+          for (const f of fences) { const i = shown.indexOf(f); if (i >= 0) shown = shown.slice(0, i); }
+          const j = shown.lastIndexOf("```");
+          if (j >= 0 && fences.some((f) => f.startsWith(shown.slice(j)))) shown = shown.slice(0, j);
+          opts.onText({ text: shown });
         });
         const found = round < MAX && toolCall(text, tools);
         if (!found) return { text: cutBlocks(text, tools), truncated: false };

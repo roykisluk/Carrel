@@ -211,8 +211,11 @@ test("sample: after three blocks a fourth is cut and the text returned", async (
   const { s, asks } = fakeApp({ replies: [b, b, b, "Here is the answer.\n\n" + b] });
   const sample = await s.claude.use("sample");
   let n = 0;
-  const r = await sample([{ role: "user", content: "q" }], { tools: [{ ...slides, execute: async () => "slide " + ++n }] });
+  const texts = [];
+  const r = await sample([{ role: "user", content: "q" }], { tools: [{ ...slides, execute: async () => "slide " + ++n }], onText: ({ text }) => texts.push(text) });
   assert.equal(n, 3);
+  assert.ok(texts.length > 0 && texts.every((t) => !t.includes("```")));   // a block after the answer's text is not shown either
+  assert.equal(texts.at(-1).trim(), "Here is the answer.");
   assert.equal(asks.length, 4);
   assert.equal(r.text, "Here is the answer.");
   assert.match(JSON.parse(asks[3].messages).at(-1).content, /\nNow answer the student's question\. Do not ask for more slides\.$/);
