@@ -69,8 +69,17 @@ final class DocStoreTests: XCTestCase {
     b.sync(); a.sync()
     XCTAssertEqual(obj(try a.list("concepts")["x"]), ["v": "app"])
     XCTAssertEqual(obj(try b.list("concepts")["x"]), ["v": "app"])
-    try a.set("concepts/x", json(#"{"v": "import"}"#), at: Date(timeIntervalSince1970: 0.001))   // its own copy too
-    XCTAssertEqual(obj(try a.list("concepts")["x"]), ["v": "app"])
+  }
+
+  /// A write made here is never dropped, even when the clock has stepped back behind this device's copy.
+  func testSetAfterClockStepsBack() throws {
+    let shared = tempDir()
+    let a = DocStore(local: tempDir(), shared: shared), b = DocStore(local: tempDir(), shared: shared)
+    try a.set("concepts/x", json(#"{"v": 1}"#), at: t(10))
+    try a.set("concepts/x", json(#"{"v": 2}"#), at: t(5))
+    XCTAssertEqual(obj(try a.list("concepts")["x"]), ["v": 2])
+    b.sync()
+    XCTAssertEqual(obj(try b.list("concepts")["x"]), ["v": 2])   // and it is the later copy in the shared folder too
   }
 
   func testDeleteStaysDeleted() throws {

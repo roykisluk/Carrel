@@ -51,7 +51,8 @@ public final class DocStore {
     let file = try document(path)
     let data = try object(json)
     lock.lock(); defer { lock.unlock() }
-    try put(file, ["data": data, "updatedAt": ms(at)])
+    let old = read(local.appendingPathComponent(file))?.ms ?? -1
+    try put(file, ["data": data, "updatedAt": max(ms(at), old + 1)])   // never dropped when the clock steps back
   }
 
   /// Top-level keys replaced. Throws `.missing` if this device has no such document.
