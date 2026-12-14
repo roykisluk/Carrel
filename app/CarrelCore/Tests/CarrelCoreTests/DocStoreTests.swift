@@ -109,6 +109,7 @@ final class DocStoreTests: XCTestCase {
     try s.set("concepts/x", json(#"{"v": 1}"#))
     let bad = local.appendingPathComponent("concepts/bad.json")
     try json(#"{"data": {"v"#).write(to: bad)
+    try json(#"{"data": null, "updatedAt": 1}"#).write(to: local.appendingPathComponent("concepts/odd.json"))
     XCTAssertEqual(Array(try s.list("concepts").keys), ["x"])
     s.sync()
     XCTAssertTrue(FileManager.default.fileExists(atPath: bad.path))

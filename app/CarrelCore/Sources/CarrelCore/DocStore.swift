@@ -40,7 +40,7 @@ public final class DocStore {
     for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasSuffix(".json") {
       let id = String(name.dropLast(5))
       guard cleanParts(id) != nil, let f = read(dir.appendingPathComponent(name)), f.obj["deleted"] as? Bool != true,
-            let data = f.obj["data"], let d = try? JSONSerialization.data(withJSONObject: data, options: [.withoutEscapingSlashes])
+            let data = f.obj["data"] as? [String: Any], let d = try? JSONSerialization.data(withJSONObject: data, options: [.withoutEscapingSlashes])
       else { continue }
       out[id] = d
     }
