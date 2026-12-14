@@ -85,7 +85,8 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   skips, is listed under "Not in the folder after the import" and the tool exits 1, instead of being counted.
 - 2026-12-14. The app's shell (Task 4), checked in the iPad Pro 11-inch (M5) simulator, iOS 27.2. Check 1 passed: the
   page's `localStorage` under `carrel://app/` survives the app being ended and started again (the open item came
-  back; `testRestartKeepsOpenItemAndStatus` waits 3 s before ending it, as WebKit writes it a moment later). Check 2
+  back; `testRestartKeepsOpenItemAndStatus` waits 3 s before ending the app as a precaution, and passed once with
+  no wait as well). Check 2
   passed: with the web view hidden from accessibility (`accessibilityElementsHidden`), XCTest does not hang on the
   page's `<details>`; the tests drive it through the `js` field. Contract confirmed in the web view: a reply with an
   error string rejects the page's `postMessage` promise with an `Error` whose message is that string
@@ -103,5 +104,7 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   The app makes `<folder>/Carrel/db` when the picked folder is there (a `DocStore` never makes its shared folder, so
   nothing would reach it before the first import). Every `carrel:` navigation is allowed (a reload after the material
   changed, or after the web content process ended); anything else is cancelled, and a link the person taps opens in the
-  browser. `testExplanationDrawsEquationAndPlot` checks that every resource the page loaded came from `carrel:`. Not
-  checked by a test: links opening in the browser, the folder alert, the foreground sync.
+  browser. Not checked by a test: links opening in the browser, the folder alert, the foreground sync, the reload
+  after the web content process ends. No network (review focus 4) rests on `PageTests` (no outside address in the
+  served page), the `carrel-page` rule list, and MathJax and math.js drawing with every other load blocked. Dead end:
+  `performance.getEntriesByType('resource')` lists no `carrel:` loads at all, so a check built on it passes on nothing.

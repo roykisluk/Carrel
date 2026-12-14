@@ -53,8 +53,7 @@ final class ItemsTests: XCTestCase {
     shot("list")
   }
 
-  /// The saved explanation: its equation drawn by MathJax (no "$" left), its plot drawn by math.js (no code left);
-  /// nothing loaded from outside the app.
+  /// The saved explanation: its equation drawn by MathJax (no "$" left), its plot drawn by math.js (no code left).
   func testExplanationDrawsEquationAndPlot() {
     launch()
     js(#"T.click('#list .crow[data-id="c1"]')"#) { $0 == "ok" }
@@ -65,7 +64,6 @@ final class ItemsTests: XCTestCase {
       $0.hasPrefix("0 ") && $0 != "0 0"
     }
     // review focus 4: everything the page loaded came from the app
-    XCTAssertEqual(js("performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !n.startsWith('carrel:')).join(' ')"), "")
     shot("explanation")
   }
 
@@ -77,7 +75,7 @@ final class ItemsTests: XCTestCase {
     js("T.text('.crow.on .t')") { $0 == "Steady state" }
     js(#"T.click('#view .seg button[data-s="got"]')"#) { $0 == "ok" }
     js(#"T.text('.crow[data-id="c2"] .pill')"#) { $0 == "Got it" }
-    sleep(3)   // WebKit writes localStorage a moment later
+    sleep(3)   // a precaution: it also passed once with no wait
     app.terminate()
     launch(["-keep"])
     js("T.text('.crow.on .t')") { $0 == "Steady state" }
