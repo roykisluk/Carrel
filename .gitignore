@@ -4,3 +4,8 @@ animations/
 .work/
 app/CarrelCore/.build/
 app/CarrelCore/.swiftpm/
+app/Carrel.xcodeproj/
+app/Local.xcconfig
+app/build.noindex/
+app/Carrel/Info.plist
+app/Carrel/Web/lib/
