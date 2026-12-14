@@ -116,3 +116,12 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   `devicectl device install` over Wi-Fi failed with error 4000 ("connection could not be established", NWError 54
   reset by peer) while the iPad showed `paired`, tunnel `disconnected`. Root cause: not known; the tunnel had not come
   up yet. Fix: the same command again installed it (Margin's log saw the first call connect the device too).
+- 2026-12-14. Task 8, the weekly reinstall: `tools/reinstall.sh`, a copy of Margin's, run daily at 11:20 by the launchd
+  agent `app.carrel.reinstall` (Margin's runs at 11:00). The job builds from two clones, `Carrel` and `Margin` side by
+  side under `~/.local/state/carrel/src/` (the project compiles `../../Margin`), both set to `origin/main` on every run,
+  so only pushed work in either repository is built. Margin's web libraries reach the app because Carrel's
+  `tools/web-libs.sh` runs Margin's (checked: `marked`, `purify`, `tex-svg-full` and `math.min.js` are in the built
+  bundle). Checked through launchd: iPad `available (paired)` over Wi-Fi, it built and installed on the first try
+  (exit 0, a cold build of about 5 minutes); "away", simulated with a made-up UDID in `~/.config/carrel/device`, it
+  failed quietly (6 days left, exit 1, no notification). Not exercised: the branch that renews a profile with under 6
+  days left, and the notification (Margin's job showed both work).
