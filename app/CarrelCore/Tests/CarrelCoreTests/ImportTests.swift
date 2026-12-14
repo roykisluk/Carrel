@@ -182,4 +182,36 @@ final class ImportTests: XCTestCase {
     XCTAssertNotNil(try s.list("papers")["p3"])
     XCTAssertEqual(Set(try s.list("notes").keys), ["n1", "n2", "n3", "n4"])
   }
+
+  func testQuestionChangedInReaderSurvives() throws {
+    var f = Fixture()
+    try f.run()
+    let store = ChatStore(local: tempDir(), shared: f.folder)
+    var q = store.load(key(f.chapter))[0]
+    q.turns.append(Turn(id: "u9", role: "user", content: "Asked in the app", parent: "L1"))
+    q.updatedAt = Date()
+    try store.save(q, key(f.chapter))
+    try f.run()
+    XCTAssertEqual(ChatStore(local: tempDir(), shared: f.folder).load(key(f.chapter))[0].turns.count, 3)
+    f.export["exportedAt"] = Int64(Date().timeIntervalSince1970 * 1000) + 60_000
+    try f.run(replace: true)
+    XCTAssertEqual(ChatStore(local: tempDir(), shared: f.folder).load(key(f.chapter))[0].turns.count, 3)
+  }
+
+  func testDamagedFileReported() throws {
+    let f = Fixture()
+    try FileManager.default.createDirectory(at: f.db.appendingPathComponent("concepts"), withIntermediateDirectories: true)
+    try json("{").write(to: f.db.appendingPathComponent("concepts/c1.json"))
+    let r = try f.run()
+    XCTAssertTrue(r.failed)
+    XCTAssertEqual(r.notWritten, ["concepts/c1"])
+  }
+
+  func testInCloudOnlyStops() throws {
+    let f = Fixture()
+    try FileManager.default.createDirectory(at: f.db.appendingPathComponent("concepts"), withIntermediateDirectories: true)
+    try json("").write(to: f.db.appendingPathComponent("concepts/.c1.json.icloud"))
+    XCTAssertThrowsError(try f.run())
+    XCTAssertNil(try? f.app().list("concepts")["c2"])   // nothing written
+  }
 }

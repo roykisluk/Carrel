@@ -3,11 +3,13 @@ import CoreGraphics
 import MarginCore
 
 public enum ImportError: Error, CustomStringConvertible {
-  case notAnExport, noFolder(URL)
+  case notAnExport, noFolder(URL), inCloudOnly([String])
   public var description: String {
     switch self {
     case .notAnExport: return "That file is not a Carrel export (no \"carrelExport\": 1)."
     case .noFolder(let u): return "There is no folder at \(u.path)."
+    case .inCloudOnly(let p): return "\(p.count) files in the folder are in iCloud only, not downloaded (first: \(p[0])). "
+      + "Download the folder (Finder: Download Now), then run again."
     }
   }
 }
@@ -22,7 +24,7 @@ public struct ImportReport {
   }
   public var counts: [String: [Outcome: Int]] = [:]   // "concepts", "concepts/*/chat", "papers", ...
   public var different: [String] = []                // paths
-  public var notWritten: [String] = []               // paths the store refused (not a clean path)
+  public var notWritten: [String] = []               // paths not in the folder after: not a clean path, or a damaged file there
   public var missing: [String] = []                  // a paper with no PDF (with its notes), a note with no paper or box
   public var pdfsCopied = 0, papersAdded = 0, notesPlaced = 0
   public var failed: Bool { !missing.isEmpty || !notWritten.isEmpty }
@@ -36,7 +38,7 @@ public struct ImportReport {
     if !different.isEmpty { out += ["Different in the folder, kept as they are (--replace takes the export's):"] + different.map { "  " + $0 } }
     out.append("Reader: papers added to the library \(papersAdded), PDFs copied \(pdfsCopied), notes placed as questions \(notesPlaced).")
     if !missing.isEmpty { out += ["Missing:"] + missing.map { "  " + $0 } }
-    if !notWritten.isEmpty { out += ["Not written (not a clean path):"] + notWritten.map { "  " + $0 } }
+    if !notWritten.isEmpty { out += ["Not in the folder after the import (not a clean path, or a damaged file there):"] + notWritten.map { "  " + $0 } }
     return out.joined(separator: "\n")
   }
 }
@@ -80,6 +82,9 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
   let fm = FileManager.default
   var isDir: ObjCBool = false
   guard fm.fileExists(atPath: folder.path, isDirectory: &isDir), isDir.boolValue else { throw ImportError.noFolder(folder) }
+  // a document, a question or library.json still in iCloud only would read as missing, and be written over
+  let cloud = (fm.subpaths(atPath: folder.path) ?? []).filter { placeholder(($0 as NSString).lastPathComponent)?.hasSuffix(".json") == true }
+  guard cloud.isEmpty else { throw ImportError.inCloudOnly(cloud.sorted()) }
   let db = folder.appendingPathComponent("Carrel/db")
   try fm.createDirectory(at: db, withIntermediateDirectories: true)
   let temp = fm.temporaryDirectory.appendingPathComponent("carrel-import-" + UUID().uuidString)
@@ -100,7 +105,8 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
     let coll = parts.count == 2 ? parts[0] : parts[0] + "/*/" + parts[2...].dropLast().joined(separator: "/")
     let now = mine.read(db.appendingPathComponent(path + ".json"))
     let o: ImportReport.Outcome
-    if now?.bytes != before { o = .written }
+    if now == nil { r.notWritten.append(path); continue }   // a damaged file there, which sync skips
+    else if now?.bytes != before { o = .written }
     else if now?.obj["deleted"] as? Bool == true { o = .leftAlone }
     else if (now?.obj["data"] as? NSDictionary) == (docs[path]! as NSDictionary) { o = .same }
     else { o = .different; r.different.append(path) }
