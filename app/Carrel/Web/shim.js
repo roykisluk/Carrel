@@ -118,7 +118,11 @@
           opts.onText({ text: shown });
         });
         const found = round < MAX && toolCall(text, tools);
-        if (!found) return { text: cutBlocks(text, tools), truncated: false };
+        if (!found) {   // nothing left once a block not run is cut: the page would save an empty answer
+          const out = cutBlocks(text, tools);
+          if (!out.trim()) throw fail("failed");
+          return { text: out, truncated: false };
+        }
         let result;
         try { result = await found.tool.execute(found.input); } catch (e) { result = "Error: " + ((e && e.message) || e); }
         messages.push({ role: "assistant", content: text },

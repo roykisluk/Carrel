@@ -222,6 +222,19 @@ test("sample: after three blocks a fourth is cut and the text returned", async (
   assert.match(JSON.parse(asks[2].messages).at(-1).content, /or open more slides the same way\.$/);
 });
 
+test("sample: a reply left empty once its blocks are cut rejects with failed (a bad block, or a fourth one)", async () => {
+  const bad = '```read_slides\n{"file": "demo/lecture-1", "from": 1,}\n```';
+  const b = block({ file: "demo/lecture-1", from: 1, to: 1 });
+  for (const replies of [[bad], [" \n" + bad + "\n "], [b, b, b, b]]) {
+    const n0 = replies.length, { s, asks } = fakeApp({ replies });
+    const sample = await s.claude.use("sample");
+    let n = 0;
+    await assert.rejects(sample([{ role: "user", content: "q" }], { tools: [{ ...slides, execute: async () => "slide " + ++n }] }),
+      (e) => e.code === "failed");
+    assert.equal(asks.length, n0);   // not asked again
+  }
+});
+
 // ---------- the pieces ----------
 test("toolPrompt names the tool, its description and the block to reply with", () => {
   const t = toolPrompt([slides]);
