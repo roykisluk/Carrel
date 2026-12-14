@@ -7,7 +7,8 @@ let package = Package(
   dependencies: [.package(path: "../../../Margin/app/Core")],
   targets: [
     .target(name: "CarrelCore", dependencies: [.product(name: "MarginCore", package: "Core")]),
-    .testTarget(name: "CarrelCoreTests", dependencies: ["CarrelCore"]),
+    .executableTarget(name: "carrel-import", dependencies: ["CarrelCore", .product(name: "MarginCore", package: "Core")]),
+    .testTarget(name: "CarrelCoreTests", dependencies: ["CarrelCore", .product(name: "MarginCore", package: "Core")]),
   ],
   swiftLanguageModes: [.v5]
 )

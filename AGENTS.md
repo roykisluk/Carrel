@@ -28,3 +28,12 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   cause: `JSONSerialization.data(withJSONObject:)` raises an Objective-C exception for a top-level null, string or
   number; `try?` does not catch it, and XCTest hangs on the crash. Fix (e4fe226): `list` takes `data` only as an
   object. Run `swift test` under `timeout` too.
+- 2026-12-14. The import (Task 7), `carrel-import`. Decisions: the report's outcome per document is read off the
+  folder's file before and after the sync (bytes changed = written; else deleted = left alone; equal data = same;
+  else different, listed), not from `sync()`'s return, which counts only files copied to the temporary side.
+  `--replace` stamps documents only; a note's question keeps the note's own times, as the plan says, so the move
+  never overwrites turns added in the native reader. A library entry, once named in `library.json` (or removed), is
+  never touched, with or without `--replace`. Symptom: every test run left an empty
+  `~/Library/Preferences/carrel-import-<uuid>.plist`. Root cause: `UserDefaults(suiteName:)` makes a plist that
+  `removePersistentDomain` empties but never deletes. Fix: one fixed suite name, `carrel-import`. Also: `Recents.sync()`
+  rewrites `library.json` every time, so the import calls it only when it added an entry (a second run writes nothing).
