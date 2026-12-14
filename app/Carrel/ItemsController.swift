@@ -16,6 +16,8 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
   var folder: URL?
   let queue = DispatchQueue(label: "carrel.docs")   // every DocStore call, in order, off the main thread
   var testing = false                               // `-items`: made-up folders, never the real ones
+  var asks: [String: Task<Void, Never>] = [:]       // the answers streaming now, by the page's id
+  var reloadLater = false                           // new material came while an answer streamed
   static let askedKey = "carrelAskedFolder"
   static var support: URL {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Carrel")
@@ -122,7 +124,7 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
   }
 
   /// Merges the two copies of the items and brings course material over, off the main thread; then tells the page
-  /// what changed, or reloads it if the material did. At launch, on coming to the front, and when the folder changes.
+  /// what changed, or reloads it if the material did (once no answer streams: `askEnded`). At launch, on coming to the front, and when the folder changes.
   func sync() {
     let store = store, materials = materials, folder = folder
     queue.async { [weak self] in
@@ -133,8 +135,8 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
       let changed = store.sync()
       let fresh = folder.map { Self.probeRefresh(materials, from: $0) } ?? false   // PROBE: was materials.refresh(from: $0)
       DispatchQueue.main.async {
-        guard let web = self?.web, web.url != nil else { return }
-        if fresh { web.reload() } else if !changed.isEmpty {
+        guard let self, let web = self.web, web.url != nil else { return }
+        if fresh, !self.asks.isEmpty { self.reloadLater = true } else if fresh { web.reload() } else if !changed.isEmpty {
           web.callAsyncJavaScript("CarrelApp._changed(list)", arguments: ["list": Array(changed)], in: nil, in: .page)
         }
       }

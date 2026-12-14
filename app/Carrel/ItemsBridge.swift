@@ -22,7 +22,15 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
       }
     }
     switch op {
-    case "hello": reply(["claude": false], nil)   // asking comes with the relay client (Task 6)
+    case "hello": reply(["claude": ReaderController.relay != nil], nil)
+    case "ask":
+      guard let id = b["id"] as? String, let relay = ReaderController.relay,
+            let body = askBody(messages: Data((b["messages"] as? String ?? "").utf8), explain: b["explain"] as? Bool ?? false)
+      else { return reply(nil, "failed") }
+      ask(id, body, relay, reply)
+    case "stop":
+      asks[b["id"] as? String ?? ""]?.cancel()
+      reply(nil, nil)
     case "list": docs { try store.list(path).mapValues { String(decoding: $0, as: UTF8.self) } }
       if path == "concepts" { queue.async { DispatchQueue.main.async { Self.probeSnapshot() } } }   // PROBE: after the reply above
     case "set": docs { try store.set(path, json); return nil }
@@ -35,6 +43,35 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
       openPDF(b["file"] as? String ?? "", name: b["name"] as? String ?? "", page: b["page"] as? Int)
       reply(nil, nil)
     default: reply(nil, "failed")
+    }
+  }
+
+  /// One answer through the relay, as Margin's reader asks: each new piece goes to the page as it comes
+  /// (`CarrelApp._piece`), then the reply, or the code of what went wrong. `stop` cancels the task, which ends the
+  /// stream's loop without throwing.
+  func ask(_ id: String, _ body: Data, _ relay: URL, _ reply: @escaping (Any?, String?) -> Void) {
+    asks[id] = Task {
+      var code: String?
+      do {
+        for try await piece in MarginCore.ask(body: body, key: "relay", base: relay, session: ReaderController.session) {
+          _ = try? await web.callAsyncJavaScript("CarrelApp._piece(id, text)", arguments: ["id": id, "text": piece], contentWorld: .page)
+        }
+        if Task.isCancelled { code = "cancelled" }
+      } catch { code = askCode(error) }
+      asks[id] = nil
+      reply(nil, code)
+      askEnded()
+    }
+  }
+
+  /// New material waits for the last answer to end, then reloads the page.
+  func askEnded() {
+    guard asks.isEmpty, reloadLater else { return }
+    // ponytail: the page saves an answer just after its reply; 2 s covers that. Ask the page whether it is idle if not.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+      guard asks.isEmpty, reloadLater else { return }
+      reloadLater = false
+      queue.async { DispatchQueue.main.async { self.web.reload() } }   // after the writes the page sent meanwhile
     }
   }
 
