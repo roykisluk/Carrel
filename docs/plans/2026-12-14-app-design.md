@@ -14,13 +14,13 @@ This reverses one line of Margin's design of 2026-12-11 ("Carrel stays the cours
 ## What it does
 
     +----------------------+-------------------------------------------+
-    | Carrel               |  Stochastic dominance            New  Got |
+    | Carrel               |  Consumer surplus                New  Got |
     | 12 of 38 closed      |  Intuition ... In depth ...               |
     | > Course A      9    |  [Simpler] [More rigorous] [Quiz me]      |
-    |   Item one           |  Material: Lecture 4, slides 15-17  [PDF] |
+    |   Item one           |  Material: Lecture 2, slides 6-8    [PDF] |
     |   Item two           |  --------------------------------------   |
-    | > Course B     11    |  "why equal means?"                       |
-    | Papers  [Library]    |    The definition compares spread ...     |
+    | > Course B     11    |  "why the area under demand?"             |
+    | Papers  [Library]    |    Each buyer's gain, added up ...        |
     | Map                  |  [ask a follow-up                      ]  |
     +----------------------+-------------------------------------------+
       [PDF] and [Library] open Margin's reader: box, Pencil, Ask Claude

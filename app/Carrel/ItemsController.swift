@@ -184,7 +184,7 @@ extension ItemsController: UITextFieldDelegate {
     let m = folder!.appendingPathComponent("Carrel/materials")
     try? fm.createDirectory(at: m.appendingPathComponent("demo"), withIntermediateDirectories: true)
     try? Data(#"""
-    {"files": [{"id": "demo/lecture-1", "course": "Macro", "title": "Lecture 1", "kind": "lecture", "bytes": 300, "pdf": true,
+    {"files": [{"id": "demo/lecture-1", "course": "Growth", "title": "Lecture 1", "kind": "lecture", "bytes": 300, "pdf": true,
       "sections": [{"n": 1, "title": "Households", "page": 1}, {"n": 2, "title": "Discounting", "page": 2},
                    {"n": 3, "title": "Steady state", "page": 3}]}]}
     """#.utf8).write(to: m.appendingPathComponent("index.json"))
@@ -212,8 +212,8 @@ extension ItemsController: UITextFieldDelegate {
     With $\beta = 0.96$ the rate is about four per cent.
     """#
     let items: [(String, [String: Any])] = [
-      ("c1", ["title": "Discount rate", "course": "Macro", "explanation": explanation, "sources": []]),
-      ("c2", ["title": "Steady state", "course": "Macro", "explanation": NSNull(),
+      ("c1", ["title": "Discount rate", "course": "Growth", "explanation": explanation, "sources": []]),
+      ("c2", ["title": "Steady state", "course": "Growth", "explanation": NSNull(),
               "sources": [["file": "demo/lecture-1", "from": 2, "to": 2]]]),
       ("c3", ["title": "Consumer surplus", "course": "Micro", "explanation": NSNull(), "sources": []]),
       ("c4", ["title": "Price elasticity", "course": "Micro", "explanation": NSNull(), "sources": []]),

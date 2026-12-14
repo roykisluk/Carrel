@@ -17,10 +17,10 @@ func t(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: 1_000 + se
 final class DocStoreTests: XCTestCase {
   func testRoundTrip() throws {
     let s = DocStore(local: tempDir(), shared: nil)
-    try s.set("concepts/c1", json(#"{"title": "Stochastic dominance", "body": "$\\int F \\le G$ ü"}"#))
+    try s.set("concepts/c1", json(#"{"title": "Consumer surplus", "body": "$\\int_0^q (P(x) - p)\\,dx$ ü"}"#))
     let all = try s.list("concepts")
     XCTAssertEqual(Array(all.keys), ["c1"])
-    XCTAssertEqual(obj(all["c1"]), ["title": "Stochastic dominance", "body": "$\\int F \\le G$ ü"])
+    XCTAssertEqual(obj(all["c1"]), ["title": "Consumer surplus", "body": "$\\int_0^q (P(x) - p)\\,dx$ ü"])
   }
 
   func testSubcollection() throws {
