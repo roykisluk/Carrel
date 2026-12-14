@@ -3,9 +3,10 @@ import CoreGraphics
 import MarginCore
 
 public enum ImportError: Error, CustomStringConvertible {
-  case notAnExport, noFolder(URL), inCloudOnly([String])
+  case notAnExport, noFolder(URL), inCloudOnly([String]), badManifest(URL)
   public var description: String {
     switch self {
+    case .badManifest(let u): return "\(u.path) is not a list of paths; it is never rewritten. Fix or move it, then run again."
     case .notAnExport: return "That file is not a Carrel export (no \"carrelExport\": 1)."
     case .noFolder(let u): return "There is no folder at \(u.path)."
     case .inCloudOnly(let p): return "\(p.count) files in the folder are in iCloud only, not downloaded (first: \(p[0])). "
@@ -26,6 +27,7 @@ public struct ImportReport {
   public var counts: [String: [Outcome: Int]] = [:]   // "concepts", "concepts/*/chat", "papers", ...
   public var different: [String] = []                // paths
   public var marked: [String] = []                   // paths marked deleted by --replace
+  public var noRecord = false                        // --replace with no `imported.json`: nothing marked
   public var notWritten: [String] = []               // paths not in the folder after: not a clean path, or a damaged file there
   public var missing: [String] = []                  // a paper with no PDF (with its notes), a note with no paper or box
   public var pdfsCopied = 0, papersAdded = 0, notesPlaced = 0
@@ -38,7 +40,8 @@ public struct ImportReport {
       out.append("  " + c.padding(toLength: 18, withPad: " ", startingAt: 0) + Outcome.allCases.map { String(n[$0] ?? 0) }.joined(separator: ", "))
     }
     if !different.isEmpty { out += ["Different in the folder, kept as they are (--replace takes the export's):"] + different.map { "  " + $0 } }
-    if !marked.isEmpty { out += ["Marked deleted, not in the export (Library entries and reader questions are left as they are):"] + marked.map { "  " + $0 } }
+    if !marked.isEmpty { out += ["Marked deleted, imported before and not in this export (Library entries and reader questions are left as they are):"] + marked.map { "  " + $0 } }
+    if noRecord { out.append("Nothing marked deleted: no record of an earlier import in this folder (Carrel/imported.json).") }
     out.append("Reader: papers added to the library \(papersAdded), PDFs copied \(pdfsCopied), notes placed as questions \(notesPlaced).")
     if !missing.isEmpty { out += ["Missing:"] + missing.map { "  " + $0 } }
     if !notWritten.isEmpty { out += ["Not in the folder after the import (not a clean path, or a damaged file there):"] + notWritten.map { "  " + $0 } }
@@ -102,14 +105,22 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
     do { try mine.set(path, JSONSerialization.data(withJSONObject: d), at: date(stamp)) } catch { r.notWritten.append(path); continue }
     written[path] = readFile(db.appendingPathComponent(path + ".json"))
   }
-  // --replace: a document of the export's collections that the folder has and the export lacks was deleted on the
-  // page; it gets the app's own deletion marker, stamped exportedAt, so a change made in the app after that still wins.
+  // --replace: a document an earlier export brought in (named in `imported.json`) that this export lacks was deleted
+  // on the page; it gets the app's own deletion marker, stamped exportedAt, so a change made in the app after that
+  // still wins. A document never in an export (made in the app) is never marked.
+  let manifest = folder.appendingPathComponent("Carrel/imported.json")
+  var seen: Set<String>?
+  if let d = readFile(manifest) {
+    guard let a = (try? JSONSerialization.jsonObject(with: d)) as? [String] else { throw ImportError.badManifest(manifest) }
+    seen = Set(a)
+  }
+  r.noRecord = replace && seen == nil
   var marking: [String: Data] = [:]   // path -> the folder's file before
-  if replace {
+  if replace, let seen {
     let stamp = date(millis(e["exportedAt"]) ?? 1)
     for p in fm.subpaths(atPath: db.path) ?? [] where p.hasSuffix(".json") {
       let path = String(p.dropLast(5))
-      guard docs[path] == nil, let parts = cleanParts(path),
+      guard docs[path] == nil, seen.contains(path), let parts = cleanParts(path),
             parts.count == 2 && ["concepts", "papers", "notes", "margins"].contains(parts[0])
               || parts.count == 4 && parts[0] == "concepts" && parts[2] == "chat",
             let old = mine.read(db.appendingPathComponent(p)), old.obj["deleted"] as? Bool != true else { continue }
@@ -124,6 +135,10 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
     let parts = path.split(separator: "/")
     r.counts[parts.count == 2 ? String(parts[0]) : "concepts/*/chat", default: [:]][.markedDeleted, default: 0] += 1
     r.marked.append(path)
+  }
+  let all = (seen ?? []).union(docs.keys)   // added to on every run, never shrunk; unchanged = not written
+  if all != seen {
+    try mine.store(JSONSerialization.data(withJSONObject: all.sorted(), options: [.withoutEscapingSlashes]), manifest)
   }
   for (path, before) in written {
     let parts = path.split(separator: "/").map(String.init)

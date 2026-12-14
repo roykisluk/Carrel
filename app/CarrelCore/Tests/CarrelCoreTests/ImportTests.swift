@@ -182,6 +182,41 @@ final class ImportTests: XCTestCase {
     XCTAssertEqual(r.total(.written), 0)
   }
 
+  func testReplaceKeepsWhatWasNeverOnPage() throws {
+    let f = Fixture()
+    try f.run()
+    let app = f.app(), before = date(1_700_000_900_000)   // older than exportedAt
+    try app.set("concepts/c9", json(#"{"title": "Made in the app"}"#), at: before)
+    try app.set("concepts/c2/chat/x-00", json(#"{"turns": []}"#), at: before)
+    let r = try f.run(replace: true)
+    let s = f.app()
+    XCTAssertNotNil(try s.list("concepts")["c9"])
+    XCTAssertNotNil(try s.list("concepts/c2/chat")["x-00"])
+    XCTAssertEqual(r.marked, [])
+  }
+
+  func testManifestRecordsImportedPaths() throws {
+    var f = Fixture()
+    try f.run()
+    let seen = try JSONSerialization.jsonObject(with: Data(contentsOf: f.folder.appendingPathComponent("Carrel/imported.json"))) as! [String]
+    XCTAssertEqual(seen, f.docs.keys.sorted())
+    dropC1(&f)
+    let r = try f.run(replace: true)
+    XCTAssertEqual(r.marked, c1Paths)
+    XCTAssertNil(try f.app().list("concepts")["c1"])
+  }
+
+  func testNoManifestMarksNothing() throws {
+    var f = Fixture()
+    try f.run()
+    try FileManager.default.removeItem(at: f.folder.appendingPathComponent("Carrel/imported.json"))   // imported before the manifest
+    dropC1(&f)
+    let r = try f.run(replace: true)
+    XCTAssertNotNil(try f.app().list("concepts")["c1"])
+    XCTAssertEqual(r.marked, [])
+    XCTAssertTrue(r.text.contains("Nothing marked deleted: no record of an earlier import"), r.text)
+  }
+
   func testNoteBecomesQuestion() throws {
     let f = Fixture()
     let r = try f.run()
