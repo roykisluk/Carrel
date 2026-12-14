@@ -213,7 +213,36 @@
     return "reader.html#" + q;
   }
 
-  const api = { RULES, CONCISE, readerUrl, withReads, niceTicks, plotParam, samplePlot, plotYRange, splitSections, sliceSections, resolveSources, courseIndexText, buildInput, protectMath, restoreMath, mergeTurns, chatStore, capToolResult };
+  // Everything the page keeps, as one JSON object for the Carrel app's import (app/CarrelCore, carrel-import):
+  // every document of concepts (with each one's chat), papers, notes and margins, by path, and every uploaded file a
+  // paper or note names by assetId. getAsset(id) answers like fetch(); a file that cannot be read stops the export.
+  async function exportAll(db, getAsset) {
+    const docs = {}, ids = new Set();
+    const take = async (coll) => {
+      const got = (await db.collection(coll).get()).docs;
+      for (const d of got) docs[coll + "/" + d.id] = d.data();
+      return got.map((d) => d.id);
+    };
+    const walk = (v) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (k === "assetId" && typeof x === "string") ids.add(x); else walk(x); }
+    };
+    for (const id of await take("concepts")) await take("concepts/" + id + "/chat");
+    for (const coll of ["papers", "notes", "margins"]) await take(coll);
+    for (const [path, d] of Object.entries(docs)) if (/^(papers|notes)\//.test(path)) walk(d);
+    const assets = {};
+    for (const id of ids) {
+      const r = await getAsset(id);
+      if (!r.ok) throw new Error("Could not read the uploaded file " + id + " (" + r.status + ").");
+      const blob = await r.blob(), b = new Uint8Array(await blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      assets[id] = { type: blob.type, base64: btoa(bin) };
+    }
+    return { carrelExport: 1, exportedAt: Date.now(), docs, assets };
+  }
+
+  const api = { RULES, CONCISE, readerUrl, exportAll, withReads, niceTicks, plotParam, samplePlot, plotYRange, splitSections, sliceSections, resolveSources, courseIndexText, buildInput, protectMath, restoreMath, mergeTurns, chatStore, capToolResult };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.CatchupLib = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

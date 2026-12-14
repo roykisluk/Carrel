@@ -97,7 +97,7 @@ function fakeDb() {
       set: async (d) => { docs.set(coll + "/" + id, JSON.parse(JSON.stringify(d))); },
       delete: async () => { docs.delete(coll + "/" + id); },
     }),
-    get: async () => ({ docs: [...docs.keys()].filter((k) => k.startsWith(coll + "/")).sort()
+    get: async () => ({ docs: [...docs.keys()].filter((k) => k.startsWith(coll + "/") && !k.slice(coll.length + 1).includes("/")).sort()
       .map((k) => ({ id: k.slice(coll.length + 1), data: () => docs.get(k) })) }),
   });
   return { collection, docs };
@@ -190,6 +190,31 @@ test("readerUrl names the PDF, its title, the page and the way back", () => {
   assert.deepEqual(Object.fromEntries(q(u)), { file: "materials/macro/x.pdf", name: "Lecture 1 · slides 3–5", page: "19", back: "index.html" });
   assert.equal(q(L.readerUrl("macro/x", "A & B")).has("page"), false);
   assert.equal(q(L.readerUrl("macro/x", "A & B")).get("name"), "A & B");
+});
+
+test("exportAll holds every document and every uploaded PDF", async () => {
+  const db = fakeDb(), set = (p, d) => db.collection(p.slice(0, p.lastIndexOf("/"))).doc(p.slice(p.lastIndexOf("/") + 1)).set(d);
+  await set("concepts/c1", { title: "Envelope theorem", explanation: "$V'(a) = \\partial f / \\partial a$ — façade" });
+  await set("concepts/c2", { title: "Slutsky equation" });
+  await set("concepts/c1/chat/s-00", { turns: [{ role: "user", content: "q1", at: 1 }] });
+  await set("concepts/c1/chat/t-00", { turns: [{ role: "user", content: "q2", at: 2 }] });
+  await set("papers/p1", { name: "A textbook chapter", assetId: "a1", createdAt: 1 });
+  await set("papers/p2", { name: "Course slides", file: "materials/demo/lecture-1.pdf" });
+  await set("notes/n1", { paperId: "p1", figures: [{ assetId: "a2" }] });
+  await set("margins/m1", { paperId: "p1", text: "ρ = 1/β − 1" });
+  const bytes = { a1: new Uint8Array([37, 80, 68, 70, 0, 255]), a2: new Uint8Array([137, 80, 78, 71]) };
+  const asked = [];
+  const out = await L.exportAll(db, async (id) => { asked.push(id); return new Response(bytes[id], { headers: { "content-type": id === "a1" ? "application/pdf" : "image/png" } }); });
+  assert.equal(out.carrelExport, 1);
+  assert.ok(out.exportedAt > 0);
+  assert.deepEqual(Object.keys(out.docs).sort(), ["concepts/c1", "concepts/c1/chat/s-00", "concepts/c1/chat/t-00", "concepts/c2",
+    "margins/m1", "notes/n1", "papers/p1", "papers/p2"]);
+  assert.equal(out.docs["concepts/c1"].explanation, "$V'(a) = \\partial f / \\partial a$ — façade");
+  assert.deepEqual(out.docs["concepts/c1/chat/t-00"], { turns: [{ role: "user", content: "q2", at: 2 }] });
+  assert.deepEqual(asked.sort(), ["a1", "a2"]);
+  assert.deepEqual(out.assets.a1, { type: "application/pdf", base64: Buffer.from(bytes.a1).toString("base64") });
+  assert.deepEqual(out.assets.a2, { type: "image/png", base64: Buffer.from(bytes.a2).toString("base64") });
+  await assert.rejects(L.exportAll(db, async () => new Response("gone", { status: 404 })));   // a lost PDF stops the export
 });
 
 test("readerUrl can lead back to another page", () => {

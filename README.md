@@ -17,6 +17,8 @@ papers. Each item has a saved explanation and a branching chat with Claude, grou
 - **PDFs open in place** in the reader (`reader/`), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
   subsections you name, and a folded Course files group for slides that items point to.
 - **A map** of the open item's chat tree, or of the open PDF's boxes.
+- **Export everything** saves one JSON file with every document of the page's database and every uploaded PDF, for
+  the Carrel app's import.
 
 ## Files
 
@@ -25,6 +27,9 @@ papers. Each item has a saved explanation and a branching chat with Claude, grou
   `reader/reader.css`, `reader/tree.js` as `reader.js`, `reader.css`, `tree.js` beside the page, and `reader/py/`,
   `reader/fonts/` as `py/`, `fonts/`.
 - `lib.js` – its pure logic (prompt building, slide slicing, plot sampling, chat storage); `node --test lib.test.mjs`.
+- `app/Carrel/Web/shim.js` – in the Carrel app, stands in for `window.claude` (database, Claude through the relay) and
+  sets `window.CarrelApp`, which the page uses to open a PDF or the Library in the app's reader;
+  `node --test app/shim.test.mjs`. Without it (on claude.ai) the page runs as before.
 - `tools/clean-check.sh`, `tools/pre-push` – nothing personal goes into this repository
   (`ln -s ../../tools/pre-push .git/hooks/pre-push`).
 
