@@ -153,3 +153,23 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   `Contents/Resources`. Copied with `ditto` to `/Applications/Carrel.app`; opened once hidden (`open -gj`), it ran
   and quit on `osascript … quit` with no crash report. Its folder alert was left unanswered: the person picks the
   folder in Task 11. Not checked: anything on screen (the page drawing, the reader, asking) on the Mac.
+- 2026-12-14. Review fixes (F3-F6, F12, B1, B2). F6, symptom: new material reloaded the page 2 s after the last
+  answer ended, and the page saves an answer only after drawing it (Markdown, MathJax), which can take longer, so
+  the save could be lost. Fix: `ask` sets `awaitingSave` when an answer ends without an error (each tool round is an
+  ask of its own, so a counter of ended asks overcounts: one save follows two to four rounds); the next write the
+  page sends clears it; the reload waits for no answer streaming and no save due, or 30 s. Untested: it needs new
+  material during a stream and a slow drawing, which a UI test cannot set up. F5: this reverses the Task 1 decision
+  for `set`, which now stamps max(at, this device's copy + 1 ms) like `update`; `testOlderNeverOverwrites` lost the
+  two lines that asserted the old behaviour on one store. The import is unaffected: it writes each document once
+  into a fresh temporary store and relies on `sync`, which still never moves an older copy over a newer one. F12,
+  trap: `fakeApp` settles an ask at once on `stop`, so a "piece after Stop" test passes with or without the fix; it
+  needs an app that replies later. F3: a reply that is empty once its blocks are cut now rejects with `failed`.
+- 2026-12-14. F13 left: an over-long prompt cannot be told apart. In stream mode the relay answers 200 first; any
+  failure of `claude -p` arrives as an SSE `error` event of type `api_error` carrying `claude -p`'s own text, which
+  MarginCore turns into `AskError.other(message)`. No 400 and no stable code reach the app; only a message string
+  whose wording is Claude Code's and is not in either repository. A fix needs the relay (or MarginCore) to send a
+  distinct type for it.
+- 2026-12-14. Symptom: `xcodebuild` in the Downloads tree failed "failed to read asset tags" again (actool:
+  Margin's `Contents.json` "Operation not permitted"). Root cause: not known; macOS file protection on Downloads for
+  the build service is the likely one. Fix: `rsync` both repositories (without `build.noindex`) to a folder outside
+  Downloads and build and test there; it built at once.
