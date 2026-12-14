@@ -17,7 +17,17 @@
   const MAX = 3;   // tool rounds for one answer
   const NEXT = "Now answer the student's question, or open more slides the same way.";
   const LAST = "Now answer the student's question. Do not ask for more slides.";
-  const FENCE = /```([\w-]+)[ \t]*\n([\s\S]*?)\n?```/g;
+  // a block: spaces allowed before the name, \r\n after it, and no closing fence at the end of the reply
+  const FENCE = /```[ \t]*([\w-]+)[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?(?:```|$)/g;
+  const OPEN = /```[ \t]*([\w-]*)/g;
+
+  // Where the first tool block opens in text, or a ``` at its end that may still become one; else text.length.
+  function blockAt(text, names) {
+    for (const m of text.matchAll(OPEN)) {
+      if (names.includes(m[1]) || (m.index + m[0].length === text.length && names.some((n) => n.startsWith(m[1])))) return m.index;
+    }
+    return text.length;
+  }
 
   // The instructions added to the end of the first turn: the relay has no tools, so Claude replies with a block.
   function toolPrompt(tools) {
@@ -101,7 +111,7 @@
     }
     async function sample(input, opts = {}) {
       const tools = opts.tools || [], signal = opts.signal, explain = opts.modelTier === "complex";
-      const fences = tools.map((t) => "```" + t.name);
+      const names = tools.map((t) => t.name);
       const messages = input.map((t) => ({ ...t }));
       if (tools.length) messages[0].content += "\n\n" + toolPrompt(tools);
       for (let round = 0; ; round++) {
@@ -110,12 +120,8 @@
         await ask(messages, explain, signal, (piece) => {
           text += piece;
           const t = text.trimStart();   // a reply that is (or may become) a tool block is held back
-          if (!opts.onText || fences.some((f) => f.startsWith(t) || t.startsWith(f))) return;
-          let shown = text;             // and a tool block later in the reply is never shown, nor the start of one
-          for (const f of fences) { const i = shown.indexOf(f); if (i >= 0) shown = shown.slice(0, i); }
-          const j = shown.lastIndexOf("```");
-          if (j >= 0 && fences.some((f) => f.startsWith(shown.slice(j)))) shown = shown.slice(0, j);
-          opts.onText({ text: shown });
+          if (!opts.onText || (names.length && ("```".startsWith(t) || blockAt(t, names) === 0))) return;
+          opts.onText({ text: text.slice(0, blockAt(text, names)) });   // a tool block later in the reply is never shown, nor the start of one
         });
         const found = round < MAX && toolCall(text, tools);
         if (!found) {   // nothing left once a block not run is cut: the page would save an empty answer

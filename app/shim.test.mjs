@@ -235,6 +235,27 @@ test("sample: a reply left empty once its blocks are cut rejects with failed (a 
   }
 });
 
+test("sample: a block with no closing fence, with \\r\\n, or with a space before the name is run, never shown", async () => {
+  const body = '{"file": "demo/lecture-1", "from": 1, "to": 1}';
+  for (const b of ["```read_slides\n" + body + "\n", "```read_slides\r\n" + body + "\r\n```", "``` read_slides\n" + body + "\n```",
+                   "Let me look.\n\n``` read_slides\n" + body + "\n```"]) {
+    const { s } = fakeApp({ replies: [b, "The answer."] });
+    const sample = await s.claude.use("sample");
+    const calls = [], texts = [];
+    const r = await sample([{ role: "user", content: "q" }], { tools: [{ ...slides, execute: async (i) => { calls.push(i); return "slide"; } }],
+      onText: ({ text }) => texts.push(text) });
+    assert.deepEqual(calls, [{ file: "demo/lecture-1", from: 1, to: 1 }], JSON.stringify(b));
+    assert.equal(r.text, "The answer.");
+    assert.ok(texts.every((t) => !t.includes("```") && !t.includes("read_slides")), JSON.stringify(b));
+  }
+  // after the three rounds such a block is cut, not returned
+  const b = block({ file: "demo/lecture-1", from: 1, to: 1 });
+  const { s } = fakeApp({ replies: [b, b, b, "Here is the answer.\n\n``` read_slides\r\n" + body + "\r\n"] });
+  const sample = await s.claude.use("sample");
+  const r = await sample([{ role: "user", content: "q" }], { tools: [{ ...slides, execute: async () => "slide" }] });
+  assert.equal(r.text, "Here is the answer.");
+});
+
 // ---------- the pieces ----------
 test("toolPrompt names the tool, its description and the block to reply with", () => {
   const t = toolPrompt([slides]);
