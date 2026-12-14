@@ -108,6 +108,92 @@ final class ItemsTests: XCTestCase {
     js("T.rows()") { $0.split(separator: "|").count == 4 }
   }
 
+  // MARK: asking (answers from Margin's `StubAnswers`: "Answer n: …" in eight pieces half a second apart; n counts
+  // from 1 at each launch). The page's script is closed to the tests, so they click its buttons and read what it
+  // saved through `window.claude` and `CatchupLib.chatStore`, as the page does.
+
+  /// Opens item `id` once the page can ask Claude.
+  func openForAsking(_ id: String) {
+    js("app.dataset.claude") { $0 == "on" }
+    js(#"T.click('#list .crow[data-id="\#(id)"]')"#) { $0 == "ok" }
+  }
+
+  /// Clicks the button `label` in the open item: under the explanation (`root`), or anywhere in the item.
+  func click(_ label: String, root: Bool = false) {
+    let scope = root ? "document.querySelector('#view [data-tq-root]').parentElement.querySelectorAll(':scope > .tq-acts button')"
+                     : "document.querySelectorAll('#view button')"
+    js("[...\(scope)].find((b) => b.textContent === '\(label)').click(); 'ok'") { $0 == "ok" }
+  }
+
+  /// The start of item `id`'s saved explanation.
+  func explanation(_ id: String, until ok: (String) -> Bool) {
+    js("claude.use('db').then((db) => db.collection('concepts').get()).then((r) => (r.docs.find((d) => d.id === '\(id)').data().explanation || '').slice(0, 9))", until: ok)
+  }
+
+  /// Item `id`'s saved chat: `what` of each turn, joined by "|".
+  func chat(_ id: String, _ what: String, until ok: (String) -> Bool) {
+    js("claude.use('db').then((db) => CatchupLib.chatStore(db, '\(id)', 'test').load()).then((t) => t.map((x) => \(what)).join('|'))", until: ok)
+  }
+
+  /// Explain streams "Answer 1" into the item in pieces, saves it, and it is still there after a restart.
+  func testExplainStreamsAndKeeps() {
+    launch()
+    openForAsking("c3")
+    js("const e = document.querySelector('#view [data-tq-root] .prose'); window.seen = []; new MutationObserver(() => seen.push(e.textContent)).observe(e, {subtree: true, childList: true, characterData: true}); 'ok'") { $0 == "ok" }
+    click("Explain")
+    explanation("c3") { $0 == "Answer 1:" }
+    // streamed: the page showed the start of the answer before its end
+    js("seen.some((t) => t.includes('Answer 1') && !t.includes('patient'))") { $0 == "true" }
+    js("T.text('#view [data-tq-root] .prose')") { $0.contains("patient household") }
+    shot("explained")
+    app.terminate()
+    launch(["-keep"])
+    js("T.text('.crow.on .t')") { $0 == "Consumer surplus" }
+    js("T.text('#view [data-tq-root] .prose')") { $0.contains("Answer 1") && $0.contains("patient household") }
+  }
+
+  /// A follow-up on the explanation gets "Answer 2"; a second question from the explanation makes a branch
+  /// ("Answer 3"): two questions with the same parent.
+  func testFollowUpAndBranch() {
+    launch()
+    openForAsking("c3")
+    click("Explain")
+    explanation("c3") { $0 == "Answer 1:" }
+    click("Simpler", root: true)
+    chat("c3", "x.role === 'user' ? 'q' : x.content.slice(0, 8)") { $0 == "q|Answer 2" }
+    click("Worked example", root: true)
+    chat("c3", "x.role === 'user' ? 'q' : x.content.slice(0, 8)") { $0 == "q|Answer 2|q|Answer 3" }
+    chat("c3", "x.role + ':' + (x.parent || 'root')") { $0.hasPrefix("user:root|") && $0.components(separatedBy: "user:root").count == 3 }
+    shot("branch")
+  }
+
+  /// Stop during an answer: the question stays, with the page's "Stopped." line, and no answer is saved.
+  func testStopLeavesQuestion() {
+    launch()
+    openForAsking("c1")
+    // Stop as soon as the start of the answer is shown, from inside the page: typing this takes seconds, longer than
+    // the stub's answer, so it is set up before the question is asked
+    js("window.stopper = new Promise((ok) => { const t = setInterval(() => { const l = document.querySelector('#view .tq-live'); if (!l || !l.textContent.includes('Answer 1')) return; clearInterval(t); [...document.querySelectorAll('#view .tq-btn')].find((b) => b.textContent === 'Stop').click(); ok('stopped'); }, 100); }); 'ok'") { $0 == "ok" }
+    click("Simpler", root: true)
+    js("stopper") { $0 == "stopped" }
+    js("T.text('#view')") { $0.contains("Stopped.") }
+    chat("c1", "x.role") { $0 == "user" }
+    sleep(3)   // the rest of the stub's answer would have come by now
+    chat("c1", "x.role") { $0 == "user" }
+    shot("stopped")
+  }
+
+  /// With no connection the page shows its offline line; Retry then gets an answer.
+  func testOfflineThenRetry() {
+    launch(["-offline"])
+    openForAsking("c1")
+    click("Simpler", root: true)
+    js("T.text('#view')") { $0.contains("No connection to Claude.") }
+    shot("offline")
+    click("Retry")
+    chat("c1", "x.role === 'user' ? 'q' : x.content.slice(0, 8)") { $0 == "q|Answer 2" }
+  }
+
   /// The contract `shim.js` relies on: WebKit rejects a post the app answers with an error as an Error whose message
   /// is the code.
   func testRejectedPost() {
