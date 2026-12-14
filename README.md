@@ -50,6 +50,50 @@ Course material is not part of this repository: convert your own.
 `section`), `sample` (Claude, with images), and for the
 reader also `user`, `assets`, `downloads`.
 
+## The app
+
+An iPad and Mac (Mac Catalyst) app in `app/` that shows this page from files on disk, opens slides and papers in
+Margin's native reader, and asks Claude through a relay. Build it on a Mac with Xcode and XcodeGen.
+
+### What it needs
+
+- Margin, the native PDF reader, cloned beside this repository (`../Margin`): the app compiles its reader, library,
+  chat and relay client.
+- `app/Local.xcconfig` (git-ignored): copy `app/Local.example.xcconfig` and fill in the team ID, a bundle ID of your
+  own and the relay address.
+- `xcodegen -s app/project.yml` makes `app/Carrel.xcodeproj` and fetches the web libraries (`tools/web-libs.sh`). Run
+  it again after adding a file.
+
+### Tests
+
+    DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --package-path app/CarrelCore
+    node --test lib.test.mjs app/shim.test.mjs reader/tools/*.test.mjs
+    timeout 900 xcodebuild -project app/Carrel.xcodeproj -scheme Carrel -destination "id=<booted iPad simulator>" -derivedDataPath app/build.noindex test
+
+The UI tests run in an iPad simulator only (`xcrun simctl list devices available | grep iPad`). Never run them, or a
+Debug build with their launch flags, on the Mac: the Mac build shares the real app's settings.
+
+### Building
+
+The iPad:
+
+    xcodebuild -project app/Carrel.xcodeproj -scheme Carrel -destination generic/platform=iOS -configuration Release -allowProvisioningUpdates -derivedDataPath app/build.noindex build
+    xcrun devicectl device install app --device <iPad UDID> app/build.noindex/Build/Products/Release-iphoneos/Carrel.app
+
+The Mac:
+
+    xcodebuild -project app/Carrel.xcodeproj -scheme Carrel -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release -allowProvisioningUpdates -derivedDataPath app/build.noindex build
+    ditto app/build.noindex/Build/Products/Release-maccatalyst/Carrel.app /Applications/Carrel.app
+
+The build folder is `app/build.noindex`, so Spotlight does not list every build product as an app.
+
+### Updating
+
+- **The Mac copy** is not updated by itself: run the two Mac commands above again (after `git pull` here and in
+  `../Margin`), with the app quit.
+- **The iPad** gets a free account's 7-day signing, so `tools/reinstall.sh --install` sets up a daily job that builds
+  what is pushed to both repositories and installs it when the iPad is reachable.
+
 ## License
 
 MIT.

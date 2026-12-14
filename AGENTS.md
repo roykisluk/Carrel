@@ -147,3 +147,9 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   repository's log has the `hidden` case). Fix: `lib.js` went up as a file; `index.html` was changed in place, with
   the same lines as the commit (eight text replacements), so the wrapper stayed. Checked in a browser: the items
   load and the button is there. The version before it is kept by the host if it has to go back.
+- 2026-12-14. Task 9, the Mac. The Mac Catalyst Release build (the command in `README.md`) succeeded on the first try,
+  no change to Carrel's or Margin's files, signed with the team from `Local.xcconfig` (a development signature, no
+  sandbox: the Mac copy shares the real app's settings, so never run test flags on it). The web libraries are in its
+  `Contents/Resources`. Copied with `ditto` to `/Applications/Carrel.app`; opened once hidden (`open -gj`), it ran
+  and quit on `osascript … quit` with no crash report. Its folder alert was left unanswered: the person picks the
+  folder in Task 11. Not checked: anything on screen (the page drawing, the reader, asking) on the Mac.
