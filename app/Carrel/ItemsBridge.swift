@@ -87,7 +87,7 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
 
   /// A course file's PDF from the shared folder, in Margin's reader, at `page` (from 1; nil keeps the reader's place).
   func openPDF(_ file: String, name: String, page: Int?) {
-    guard let folder else { return say("No shared folder", "Choose the folder Margin shares its chats through to open course PDFs.") }
+    guard let folder else { return say("No shared folder", "To open course PDFs, choose the shared folder: in the Library, open the gear menu and pick “Chats Folder…”.") }
     guard let url = Materials.pdf("materials/\(file).pdf", in: folder) else { return say("Could not open \(name)") }
     reader.adjust = { r in
       if let page { r.page = page - 1; r.y = 0 }

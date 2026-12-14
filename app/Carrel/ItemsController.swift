@@ -97,7 +97,7 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
     guard !testing, reader.shared == nil, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
     UserDefaults.standard.set(true, forKey: Self.askedKey)
     let a = UIAlertController(title: "Choose the shared folder",
-                              message: "Items, chats and course material are kept in the folder Margin shares its chats through. Pick the same iCloud Drive folder on each device.",
+                              message: "Items, chats and course material are kept in the shared folder. Pick the same iCloud Drive folder on each device.",
                               preferredStyle: .alert)
     a.addAction(UIAlertAction(title: "Not Now", style: .cancel))
     a.addAction(UIAlertAction(title: "Choose…", style: .default) { [weak self] _ in self?.pickFolder() })
