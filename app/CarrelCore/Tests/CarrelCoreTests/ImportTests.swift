@@ -123,6 +123,65 @@ final class ImportTests: XCTestCase {
     XCTAssertEqual(r.counts["concepts"]?[.leftAlone], 1)
   }
 
+  /// The page deleted c1 (and so its chat) after the first import: the next export lacks them.
+  func dropC1(_ f: inout Fixture) {
+    f.export["docs"] = f.docs.filter { !$0.key.hasPrefix("concepts/c1") }
+  }
+  let c1Paths = ["concepts/c1", "concepts/c1/chat/s-00", "concepts/c1/chat/t-00"]
+
+  func testReplaceMarksDeletedOnPage() throws {
+    var f = Fixture()
+    try f.run()
+    dropC1(&f)
+    let r = try f.run(replace: true)
+    let s = f.app()
+    XCTAssertNil(try s.list("concepts")["c1"])
+    XCTAssertEqual(try s.list("concepts/c1/chat"), [:])
+    XCTAssertNotNil(try s.list("concepts")["c2"])
+    XCTAssertEqual(r.marked, c1Paths)
+    XCTAssertEqual(r.counts["concepts"]?[.markedDeleted], 1)
+    XCTAssertEqual(r.counts["concepts/*/chat"]?[.markedDeleted], 2)
+    let c1 = try JSONSerialization.jsonObject(with: Data(contentsOf: f.db.appendingPathComponent("concepts/c1.json"))) as! [String: Any]
+    XCTAssertEqual(c1["deleted"] as? Bool, true)
+    XCTAssertEqual(c1["updatedAt"] as? Int64, 1_700_001_000_000)   // the export's exportedAt
+  }
+
+  func testWithoutReplaceNothingMarked() throws {
+    var f = Fixture()
+    try f.run()
+    dropC1(&f)
+    let r = try f.run()
+    let s = f.app()
+    XCTAssertNotNil(try s.list("concepts")["c1"])
+    XCTAssertEqual(try s.list("concepts/c1/chat").count, 2)
+    XCTAssertEqual(r.marked, [])
+  }
+
+  func testReplaceKeepsAppChangeAfterExport() throws {
+    var f = Fixture()
+    try f.run()
+    try f.app().update("concepts/c1", json(#"{"status": "got"}"#))   // now, after exportedAt
+    dropC1(&f)
+    let r = try f.run(replace: true)
+    let s = f.app()
+    XCTAssertEqual(obj(try s.list("concepts")["c1"])?["status"] as? String, "got")
+    XCTAssertEqual(try s.list("concepts/c1/chat"), [:])   // its chat was not changed after the export
+    XCTAssertEqual(r.marked, Array(c1Paths.dropFirst()))
+  }
+
+  func testReplaceTwiceWritesNothingNew() throws {
+    var f = Fixture()
+    try f.run()
+    dropC1(&f)
+    try f.run(replace: true)
+    XCTAssertNil(try f.app().list("concepts")["c1"])
+    let before = f.snapshot()
+    let r = try f.run(replace: true)
+    XCTAssertEqual(f.snapshot(), before)
+    XCTAssertEqual(r.marked, [])
+    XCTAssertEqual(r.total(.written), 0)
+  }
+
   func testNoteBecomesQuestion() throws {
     let f = Fixture()
     let r = try f.run()

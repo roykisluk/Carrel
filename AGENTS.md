@@ -79,6 +79,11 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   `~/Library/Preferences/carrel-import-<uuid>.plist`. Root cause: `UserDefaults(suiteName:)` makes a plist that
   `removePersistentDomain` empties but never deletes. Fix: one fixed suite name, `carrel-import`. Also: `Recents.sync()`
   rewrites `library.json` every time, so the import calls it only when it added an entry (a second run writes nothing).
+  Since review F1, `--replace` also marks deleted each document of `concepts`, `concepts/*/chat`, `papers`, `notes`
+  and `margins` that the folder has and the export lacks (the page deleted it): a tombstone written in the temporary
+  store at `exportedAt` (not `DocStore.delete` on the folder's copy, which would stamp past a later app change), moved
+  in by `sync`, so an app change after the export wins and a second run ties and writes nothing. Anything added in
+  the app before the export was taken is marked too (the page's last state wins). Files stay on disk.
 - 2026-12-14. The import stops (throws, writes nothing) when any `.json` in the folder is an iCloud placeholder
   (`.<name>.json.icloud`): a `library.json` or question file not downloaded would read as absent, and the import's
   new entries (stamped now) would win over the person's own. A damaged document file in the folder, which `sync`

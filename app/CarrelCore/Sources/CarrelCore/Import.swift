@@ -21,9 +21,11 @@ public struct ImportReport {
     case same                       // the folder has it as it is
     case different                  // the folder's copy differs and is not older: kept, listed in `different`
     case leftAlone = "left alone"   // deleted in the folder, not before this copy
+    case markedDeleted = "marked deleted"   // --replace: in the folder, not in the export, not changed after it
   }
   public var counts: [String: [Outcome: Int]] = [:]   // "concepts", "concepts/*/chat", "papers", ...
   public var different: [String] = []                // paths
+  public var marked: [String] = []                   // paths marked deleted by --replace
   public var notWritten: [String] = []               // paths not in the folder after: not a clean path, or a damaged file there
   public var missing: [String] = []                  // a paper with no PDF (with its notes), a note with no paper or box
   public var pdfsCopied = 0, papersAdded = 0, notesPlaced = 0
@@ -36,6 +38,7 @@ public struct ImportReport {
       out.append("  " + c.padding(toLength: 18, withPad: " ", startingAt: 0) + Outcome.allCases.map { String(n[$0] ?? 0) }.joined(separator: ", "))
     }
     if !different.isEmpty { out += ["Different in the folder, kept as they are (--replace takes the export's):"] + different.map { "  " + $0 } }
+    if !marked.isEmpty { out += ["Marked deleted, not in the export (Library entries and reader questions are left as they are):"] + marked.map { "  " + $0 } }
     out.append("Reader: papers added to the library \(papersAdded), PDFs copied \(pdfsCopied), notes placed as questions \(notesPlaced).")
     if !missing.isEmpty { out += ["Missing:"] + missing.map { "  " + $0 } }
     if !notWritten.isEmpty { out += ["Not in the folder after the import (not a clean path, or a damaged file there):"] + notWritten.map { "  " + $0 } }
@@ -74,7 +77,7 @@ func readFile(_ url: URL) -> Data? {
 /// Turns a Carrel export (`exportAll` in lib.js) into the app's files in `folder`: every document under
 /// `Carrel/db`, each paper's PDF under `PDFs/` with a Library entry, each note as a question. A copy in the folder
 /// that is not older is never overwritten; with `replace` every document is stamped `exportedAt`, so the export wins
-/// over anything older.
+/// over anything older, and a document of its collections that the export lacks is marked deleted, stamped the same.
 public func importExport(_ export: Data, into folder: URL, materials: URL, replace: Bool) throws -> ImportReport {
   guard let e = try JSONSerialization.jsonObject(with: export) as? [String: Any], millis(e["carrelExport"]) == 1,
         let docs = e["docs"] as? [String: [String: Any]] else { throw ImportError.notAnExport }
@@ -99,7 +102,29 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
     do { try mine.set(path, JSONSerialization.data(withJSONObject: d), at: date(stamp)) } catch { r.notWritten.append(path); continue }
     written[path] = readFile(db.appendingPathComponent(path + ".json"))
   }
+  // --replace: a document of the export's collections that the folder has and the export lacks was deleted on the
+  // page; it gets the app's own deletion marker, stamped exportedAt, so a change made in the app after that still wins.
+  var marking: [String: Data] = [:]   // path -> the folder's file before
+  if replace {
+    let stamp = date(millis(e["exportedAt"]) ?? 1)
+    for p in fm.subpaths(atPath: db.path) ?? [] where p.hasSuffix(".json") {
+      let path = String(p.dropLast(5))
+      guard docs[path] == nil, let parts = cleanParts(path),
+            parts.count == 2 && ["concepts", "papers", "notes", "margins"].contains(parts[0])
+              || parts.count == 4 && parts[0] == "concepts" && parts[2] == "chat",
+            let old = mine.read(db.appendingPathComponent(p)), old.obj["deleted"] as? Bool != true else { continue }
+      try mine.delete(path, at: stamp)
+      marking[path] = old.bytes
+    }
+  }
   DocStore(local: temp.appendingPathComponent("db"), shared: db).sync()
+  for (path, before) in marking {
+    let now = mine.read(db.appendingPathComponent(path + ".json"))
+    guard now?.bytes != before, now?.obj["deleted"] as? Bool == true else { continue }   // changed after the export: kept
+    let parts = path.split(separator: "/")
+    r.counts[parts.count == 2 ? String(parts[0]) : "concepts/*/chat", default: [:]][.markedDeleted, default: 0] += 1
+    r.marked.append(path)
+  }
   for (path, before) in written {
     let parts = path.split(separator: "/").map(String.init)
     let coll = parts.count == 2 ? parts[0] : parts[0] + "/*/" + parts[2...].dropLast().joined(separator: "/")
@@ -186,6 +211,6 @@ public func importExport(_ export: Data, into folder: URL, materials: URL, repla
     r.notesPlaced += befores.filter { readFile(folder.appendingPathComponent("\(key)/\($0.key).json")) != $0.value }.count
   }
   if r.papersAdded > 0 { recents.sync() }   // sync rewrites library.json: only when something was added
-  r.missing.sort(); r.notWritten.sort(); r.different.sort()
+  r.missing.sort(); r.notWritten.sort(); r.different.sort(); r.marked.sort()
   return r
 }
