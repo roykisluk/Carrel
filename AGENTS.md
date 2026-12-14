@@ -140,3 +140,10 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   asset tags" (actool: Margin's `Contents.json` "Operation not permitted") while the same actool from the shell read
   it. Not explained; half an hour later the same command built and tested. A copy of both repositories outside
   Downloads built meanwhile.
+- 2026-12-14. Task 5 Step 2, the page with its Export button published. Symptom: the served `index.html` was about
+  540 bytes longer than the file in git, while `lib.js` and the reader's files matched byte for byte. Root cause: the
+  host serves the page inside a document of its own (a doctype, a small style block, `<body>`), put there by the
+  earlier publishes; a whole-file publish of `index.html` would drop it, and the page's look rests on it (the course
+  repository's log has the `hidden` case). Fix: `lib.js` went up as a file; `index.html` was changed in place, with
+  the same lines as the commit (eight text replacements), so the wrapper stayed. Checked in a browser: the items
+  load and the button is there. The version before it is kept by the host if it has to go back.
