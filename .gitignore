@@ -2,3 +2,5 @@ materials/
 reader.html
 animations/
 .work/
+app/CarrelCore/.build/
+app/CarrelCore/.swiftpm/
