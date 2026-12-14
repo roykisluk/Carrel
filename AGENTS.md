@@ -108,3 +108,11 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   after the web content process ends. No network (review focus 4) rests on `PageTests` (no outside address in the
   served page), the `carrel-page` rule list, and MathJax and math.js drawing with every other load blocked. Dead end:
   `performance.getEntriesByType('resource')` lists no `carrel:` loads at all, so a check built on it passes on nothing.
+- 2026-12-14. Task 5 Steps 1 and 3. The probe is `app/Carrel/Probe.swift` plus three lines marked `// PROBE` (Step 7
+  deletes the file, restores those lines, runs xcodegen). Its coordinated PDF read runs off the store's queue: on that
+  queue a PDF still in iCloud would hold back the page's first `list` and spoil the very time it measures. Signing:
+  `xcodebuild -allowProvisioningUpdates` on the free account registered Carrel's new app ID and made its 7-day
+  profile from the command line, no Xcode click (the team was already picked for Margin). Symptom: the first
+  `devicectl device install` over Wi-Fi failed with error 4000 ("connection could not be established", NWError 54
+  reset by peer) while the iPad showed `paired`, tunnel `disconnected`. Root cause: not known; the tunnel had not come
+  up yet. Fix: the same command again installed it (Margin's log saw the first call connect the device too).

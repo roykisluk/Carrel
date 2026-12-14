@@ -24,6 +24,7 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
     switch op {
     case "hello": reply(["claude": false], nil)   // asking comes with the relay client (Task 6)
     case "list": docs { try store.list(path).mapValues { String(decoding: $0, as: UTF8.self) } }
+      if path == "concepts" { queue.async { DispatchQueue.main.async { Self.probeSnapshot() } } }   // PROBE: after the reply above
     case "set": docs { try store.set(path, json); return nil }
     case "update": docs { try store.update(path, json); return nil }
     case "delete": docs { try store.delete(path); return nil }
