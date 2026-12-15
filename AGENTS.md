@@ -193,3 +193,7 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   with one unanswered turn). Left as it is: an over-long prompt shows the general "interrupted" line, since the relay
   reports every failure the same way while streaming.
 
+- 2026-12-15. Carrel has its own icon (asked for by the person): Margin's icon on both apps made them look alike on
+  the iPad. `tools/icon.swift` draws it (a stack of index cards on library green, the top one a checklist) into
+  `app/Carrel/Assets.xcassets`; edit the script, not the PNG. `project.yml` excludes Margin's `Assets.xcassets` from
+  the Margin source path, so only Carrel's catalog is compiled (checked: one AppIcon in the built `Assets.car`).

@@ -31,7 +31,7 @@ targets:
       - path: ../reader/tree.js
         buildPhase: resources
       - path: ../../Margin/app/Margin
-        excludes: ["Web/**", "Info.plist"]
+        excludes: ["Web/**", "Info.plist", "Assets.xcassets"]   # Carrel has its own icon
       - path: ../../Margin/app/Margin/Web
         buildPhase: resources
     dependencies:
