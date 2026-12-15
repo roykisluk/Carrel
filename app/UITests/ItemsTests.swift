@@ -146,6 +146,10 @@ final class ItemsTests: XCTestCase {
         js("document.querySelectorAll('#view .tq-empty').length") { $0 == "0" }
         XCTAssertGreaterThan(Int(js("Math.round(document.querySelector('#view .concept').getBoundingClientRect().width)")) ?? 0, 704)
         shot("branch landscape")
+        // a chat with branches, none in focus: back to 44rem
+        js("document.querySelector('#view .tq-crumbs button').click(); 'ok'") { $0 == "ok" }
+        js("document.querySelectorAll('#view .tq-empty').length") { $0 == "1" }
+        XCTAssertLessThanOrEqual(Int(js(proseWidth)) ?? 9999, 704)
       }
       js("T.click('#back')") { $0 == "ok" }
       XCTAssertEqual(js("app.dataset.screen"), "list")

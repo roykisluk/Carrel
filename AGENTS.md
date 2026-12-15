@@ -279,7 +279,9 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
 - 2026-12-15. Symptom: at 1000 px and wider, an item with no branch open showed its explanation about 150 characters
   a line (1170 pt in the landscape simulator). Root cause: `.shell:not(.narrow) .main` is 78rem for the side-by-side
   chat, and once the empty "Pick a branch" column was hidden the one column left took all of it. Fix:
-  `.main:has(.tq-cols > .tq-empty)` is 44rem, so the page is wide only while two columns show (no chat at all and a
+  `.main:has(#view .tq-cols > .tq-empty)` is 44rem, so the page is wide only while two columns show (no chat at all and a
   chat with no branch in focus both draw `.tq-empty`). `testOneScreenAtATime` checks the explanation is at most 704
-  pt in landscape, then asks "Simpler" (the page focuses the new branch) and checks the page widens past 704 pt.
+  pt in landscape, asks "Simpler" (the page focuses the new branch) and checks the page widens past 704 pt, then
+  taps the first crumb (no branch in focus) and checks it is back to 704 pt. `#view` in the selector keeps the rule off
+  the in-page PDF view, whose reader is not checked for a side-by-side tree.
   Trap: a project generated while `Probe.swift` existed still lists it; run xcodegen before building.
