@@ -73,13 +73,13 @@ final class ItemsTests: XCTestCase {
     launch()
     js(#"T.click('#list .crow[data-id="c2"]')"#) { $0 == "ok" }
     js("T.text('.crow.on .t')") { $0 == "Steady state" }
-    js(#"T.click('#view .seg button[data-s="got"]')"#) { $0 == "ok" }
-    js(#"T.text('.crow[data-id="c2"] .pill')"#) { $0 == "Got it" }
+    js(#"T.click('#bar button[data-s="got"]')"#) { $0 == "ok" }
+    js(#"document.querySelector('.crow[data-id="c2"] .pill').dataset.s"#) { $0 == "got" }
     sleep(3)   // a precaution: it also passed once with no wait
     app.terminate()
     launch(["-keep"])
     js("T.text('.crow.on .t')") { $0 == "Steady state" }
-    js(#"T.text('.crow[data-id="c2"] .pill')"#) { $0 == "Got it" }
+    js(#"document.querySelector('.crow[data-id="c2"] .pill').dataset.s"#) { $0 == "got" }
     shot("after restart")
   }
 
@@ -99,13 +99,60 @@ final class ItemsTests: XCTestCase {
   /// "Library" shows Margin's library; Back returns to the items.
   func testLibraryAndBack() {
     launch()
-    js("document.querySelectorAll('#docs button').length") { $0 == "1" }
-    run("T.click('#docs button')")
+    js("document.getElementById('lib').hidden") { $0 == "false" }
+    run("T.click('#lib')")
     XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
     app.navigationBars["Library"].buttons["Back"].tap()
     XCTAssertTrue(app.textFields["js"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.navigationBars["Library"].exists)
     js("T.rows()") { $0.split(separator: "|").count == 4 }
+  }
+
+  /// The list or one item, never both, upright and on its side: the item's top is right under the bar (no blank band
+  /// above it), and Back returns to the list with the item still marked.
+  func testOneScreenAtATime() {
+    launch()
+    defer { XCUIDevice.shared.orientation = .portrait }
+    for (o, narrow) in [(UIDeviceOrientation.portrait, "true"), (.landscapeLeft, "false")] {
+      XCUIDevice.shared.orientation = o
+      js("app.classList.contains('narrow')") { $0 == narrow }
+      js("T.rows()") { $0.split(separator: "|").count == 4 }
+      XCTAssertEqual(js("app.dataset.screen"), "list")
+      XCTAssertEqual(js("T.rect('main').split(',')[3]"), "0")
+      shot("list \(narrow == "true" ? "upright" : "landscape")")
+      js(#"T.click('#list .crow[data-id="c1"]')"#) { $0 == "ok" }
+      XCTAssertEqual(js("app.dataset.screen"), "item")
+      XCTAssertEqual(js("T.rect('#home').split(',')[3]"), "0")
+      let top = Int(js("T.rect('#view').split(',')[1]")) ?? 999
+      XCTAssertLessThan(top, 70)
+      shot("item \(narrow == "true" ? "upright" : "landscape")")
+      js("T.click('#back')") { $0 == "ok" }
+      XCTAssertEqual(js("app.dataset.screen"), "list")
+      XCTAssertEqual(js("T.text('.crow.on .t')"), "Discount rate")
+    }
+  }
+
+  /// An item with no explanation offers Explain and no quick buttons; after Explain the four quick buttons are there
+  /// and Explain is gone. The menu's Delete, tapped twice, lands on the list with one row less.
+  func testItemControls() {
+    launch()
+    openForAsking("c3")
+    let quick = "document.querySelector('#view [data-tq-root]').parentElement.querySelectorAll(':scope > .tq-acts button').length"
+    let explain = "[...document.querySelectorAll('#view button')].filter((b) => b.textContent === 'Explain' && b.offsetParent).length"
+    js(quick) { $0 == "0" }
+    js(explain) { $0 == "1" }
+    shot("no explanation")
+    click("Explain")
+    explanation("c3") { $0 == "Answer 1:" }
+    js(quick) { $0 == "4" }
+    js(explain) { $0 == "0" }
+    shot("explained")
+    js("T.click('#bar button[aria-label=More]')") { $0 == "ok" }
+    js("document.querySelector('#bar .menu').matches(':popover-open')") { $0 == "true" }
+    shot("menu")
+    js("const d = [...document.querySelectorAll('#bar .menu button')].find((b) => b.textContent === 'Delete item'); d.click(); d.click(); 'ok'") { $0 == "ok" }
+    js("app.dataset.screen") { $0 == "list" }
+    js("T.rows()") { $0.split(separator: "|").count == 3 }
   }
 
   // MARK: asking (answers from Margin's `StubAnswers`: "Answer n: …" in eight pieces half a second apart; n counts
@@ -205,7 +252,7 @@ final class ItemsTests: XCTestCase {
   // Drag to reorder, through synthetic drag events (`T.drag`): XCUITest's long-press drags on the web view start no
   // HTML drag in the simulator. Each `T.drag` gives the line shown while dragging, then what is left after the drop.
   func openSections() {
-    js("document.getElementById('navBtn').click(), document.querySelectorAll('details.course').forEach((d) => d.open = true), 1")
+    js("document.querySelectorAll('details.course').forEach((d) => d.open = true), 1")
   }
 
   /// An item dropped below the last row goes to the end of the list; a section header dropped on the top half of
@@ -244,7 +291,7 @@ final class ItemsTests: XCTestCase {
     js("T.saved()") { $0 == "c2:Growth:1|c1:Growth:2|c4:Growth:3|c3:Micro:4" }
     XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c1]', 0.2)"), "c1.drop-before left:-")
     XCTAssertEqual(js("T.drag('details.course[data-course=Growth] summary', 'details.course[data-course=Growth]', 0.2)"), "- refused left:-")
-    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '#navBtn', 0.5)"), "- refused left:-")
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '#home h1', 0.5)"), "- refused left:-")
     XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c3]', 0.9, false)"), "c3.drop-after left:-")
     js("T.saved()") { $0 == "c2:Growth:1|c1:Growth:2|c4:Growth:3|c3:Micro:4" }
     js("document.querySelector('details.course[data-course=Micro]').open = false, 1")

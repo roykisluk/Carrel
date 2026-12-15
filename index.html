@@ -9,7 +9,7 @@
 <style>
 /* UI is sans, reading text is a math-friendly serif. */
 :root {
-  --bg: #f3f5f9; --surface: #ffffff; --ink: #18202b; --muted: #5a6879; --line: #d7dde6;
+  --bg: #f3f5f9; --surface: #ffffff; --field: #e9edf3; --ink: #18202b; --muted: #5a6879; --line: #d7dde6;
   --accent: #2143c9; --accent-soft: #e7ecfb; --on-accent: #ffffff;
   --warn: #8f5200; --warn-soft: #fbeed6; --ok: #17703f; --ok-soft: #dcf2e4; --danger: #b3261e;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -18,13 +18,13 @@
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #10141a; --surface: #171d26; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
+  --bg: #10141a; --surface: #171d26; --field: #1f2733; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
   --accent: #93aaff; --accent-soft: #1d2742; --on-accent: #0c1220;
   --warn: #f0b458; --warn-soft: #33270f; --ok: #6fcf97; --ok-soft: #13291d; --danger: #ff8a80;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #10141a; --surface: #171d26; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
+  --bg: #10141a; --surface: #171d26; --field: #1f2733; --ink: #e6ebf2; --muted: #95a3b5; --line: #2b3441;
   --accent: #93aaff; --accent-soft: #1d2742; --on-accent: #0c1220;
   --warn: #f0b458; --warn-soft: #33270f; --ok: #6fcf97; --ok-soft: #13291d; --danger: #ff8a80;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
@@ -36,12 +36,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mono { font: 500 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--muted); }
+.label { font: 600 13px/1.3 var(--ui); color: var(--muted); }
 
 header.top { display: flex; flex-direction: column; gap: 12px; }
-header.top h1 { margin: 0; font: 600 26px/1.15 var(--ui); letter-spacing: -.01em; text-wrap: balance; }
-.tally { color: var(--muted); }
+header.top .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+header.top h1 { margin: 0; font: 600 22px/1.15 var(--ui); letter-spacing: -.01em; }
+#lib { color: var(--accent); min-height: 44px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; }
+.chip { border: 0; background: var(--field); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chip .n { font-variant-numeric: tabular-nums; opacity: .75; margin-left: 4px; }
 
@@ -51,8 +53,9 @@ header.top h1 { margin: 0; font: 600 26px/1.15 var(--ui); letter-spacing: -.01em
 .btn.danger { color: var(--danger); }
 .btn:disabled { opacity: .5; cursor: default; }
 
-details.add { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
-details.add > summary { padding: 10px 14px; cursor: pointer; color: var(--accent); font-weight: 500; list-style: none; }
+details.add > summary { padding: 8px 0; cursor: pointer; color: var(--accent); font-weight: 500; list-style: none; width: fit-content; }
+details.add form.fields { background: var(--field); border-radius: 12px; padding: 14px; }
+#add :is(input, select) { background: var(--bg); }
 details.add > summary::-webkit-details-marker { display: none; }
 form.fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 4px 14px 14px; }
 form.fields label { display: flex; flex-direction: column; gap: 4px; min-width: 0; grid-column: span 6; }
@@ -63,43 +66,36 @@ form.fields .actions { grid-column: span 6; display: flex; gap: 8px; align-items
   width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
 @media (max-width: 520px) { form.fields label.half, form.fields label.third { grid-column: span 6; } }
 
-details.course > details.concept { margin-top: 8px; }
-details.concept.drop-before { box-shadow: 0 -3px 0 var(--accent); }
 details.course.drop { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 10px; }
-.course-head { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.course-head { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); }
 .course-head::-webkit-details-marker { display: none; }
 .course-head h2::before { content: "▸ "; display: inline-block; width: 1.2em; }
 details.course[open] > .course-head h2::before { content: "▾ "; }
-.course-head h2 { flex: 1; min-width: 0; margin: 0; font: 500 13px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+.course-head h2 { flex: 1; min-width: 0; margin: 0; font: 600 13px/1.3 var(--ui); color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.course-head .count { font-size: 13px; font-variant-numeric: tabular-nums; }
 .course-head > span { flex: none; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 .btn.icon { padding: 3px 6px; line-height: 0; }
 /* inside the PDF view the reader's own name is not shown */
 #readerHost .brand { display: none; }
 
-details.concept { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-details.concept > summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; }
-details.concept > summary::-webkit-details-marker { display: none; }
-details.concept > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
-details.concept[open] > summary::before { transform: rotate(45deg); }
-.c-title { flex: 1; min-width: 0; font: 600 16px/1.35 var(--ui); overflow-wrap: anywhere; }
-.pill { flex: none; font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; }
-.pill[data-s="new"] { background: var(--accent-soft); color: var(--accent); }
-.pill[data-s="got"] { background: var(--ok-soft); color: var(--ok); }
+.pill { flex: none; font-weight: 600; color: var(--accent); }
+.pill:empty { display: none; }
 
-.c-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 14px 16px; border-top: 1px solid var(--line); }
-.c-note { color: var(--muted); margin: 10px 0 0; }
-.block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.sources ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.sources li { font: 400 12px/1.4 var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 8px;
-  display: flex; align-items: center; gap: 4px; }
-.sources li.missing { color: var(--danger); border-style: dashed; }
-.sources li button.link { color: var(--accent); padding: 0; font: inherit; text-align: left; }
+/* the open item: it reads as a page of text, the title in the reading face, nothing between it and the explanation
+   but its note and its course material */
+.c-head h2 { font: 600 28px/1.2 var(--read); text-wrap: balance; margin: 0; overflow-wrap: anywhere; }
+.c-note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+.sources { margin-top: 10px; }
+.sources ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; }
+.sources li { display: flex; align-items: center; gap: 2px; color: var(--muted); }
+.sources li.missing { color: var(--danger); }
+.sources li button { border: 0; background: none; color: var(--muted); padding: 0 4px; font: inherit; }
+.sources li button.link { color: var(--accent); padding: 0; text-align: left; }
 .sources li button.link:hover { text-decoration: underline; }
-.sources li button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
-.src-edit { display: grid; grid-template-columns: 1fr 5em 5em auto; gap: 6px; margin-top: 8px; }
+.sources:not(.editing) li .x { display: none; }
+.sources .notice { margin-top: 4px; }
+.src-edit { display: grid; grid-template-columns: 1fr 5em 5em auto auto; gap: 6px; margin-top: 8px; }
 @media (max-width: 520px) { .src-edit { grid-template-columns: 1fr 1fr; } .src-edit select { grid-column: span 2; } }
 
 .prose { font: 400 17px/1.6 var(--read); overflow-wrap: anywhere; min-width: 0; }
@@ -135,23 +131,10 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 .plot-ctl .btn { font: 500 14px/1.2 var(--ui); }
 .plot-ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
 
-.turns { display: flex; flex-direction: column; gap: 14px; }
-.turn.user { align-self: flex-end; max-width: 90%; background: var(--accent-soft); border-radius: 10px 10px 2px 10px; padding: 8px 12px; }
-.turn.user .prose { font: 400 15px/1.5 var(--ui); }
-.turn.assistant { padding-left: 12px; border-left: 2px solid var(--line); }
-.quick { display: flex; flex-wrap: wrap; gap: 6px; }
-.ask { display: flex; gap: 8px; align-items: flex-end; }
-.ask textarea { flex: 1; resize: vertical; min-height: 42px; }
 .notice { color: var(--muted); font-size: 13px; }
 .notice.err { color: var(--danger); }
-.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-  border-top: 1px solid var(--line); padding-top: 12px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: none; padding: 5px 11px; }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
-.state { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 22px 18px; color: var(--muted); }
+.state { color: var(--muted); }
 .state strong { color: var(--ink); display: block; margin-bottom: 4px; }
 [data-claude="off"] .needs-claude, [data-db="off"] .needs-db { display: none !important; }
 [data-host="app"] #export { display: none !important; }
@@ -159,52 +142,68 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 /* a finger, not a mouse: small controls get a 44px target */
 @media (pointer: coarse) { .btn.icon, .sources li button { min-width: 44px; min-height: 44px; } button.tq-btn, .sources li button.link { min-height: 44px; } }
 
-/* The single page: a sidebar (list, documents, map) beside one open item. On a narrow window (an iPad held
-   upright) the sidebar folds up into a bar on top and the chat nests instead of sitting side by side. */
+/* One screen at a time: the list (.home) or one open item or PDF (main, under its bar). #app's data-screen says
+   which. .narrow (under 1000 px) only picks the chat's look (nested or side by side) and the reader's column. */
 html, body { margin: 0; }
 [hidden] { display: none !important; }
-.shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100dvh; }
-.nav { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: 16px;
-  padding: 18px 14px 40px max(14px, env(safe-area-inset-left, 0px)); border-right: 1px solid var(--line); background: var(--surface); }
-.navbar { display: none; }
-.main { min-width: 0; padding: 22px max(22px, env(safe-area-inset-right, 0px)) 80px 22px; display: flex; flex-direction: column; gap: 16px; }
-.shell.narrow { display: block; }   /* not a grid: its rows would stretch the folded bar to half the screen */
-.shell.narrow .nav { position: sticky; z-index: 30; height: auto; max-height: 85vh; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 16px; gap: 12px; }
-.shell.narrow .navbar { display: flex; align-items: center; gap: 10px; }
-.shell.narrow:not(.nav-open) .nav > :not(.navbar) { display: none !important; }
-.shell.narrow .main { padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); max-width: 860px; width: 100%; margin: 0 auto; }
-.navbar .cur { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell { min-height: 100dvh; }
+#app[data-screen="list"] > main, #app:not([data-screen="list"]) > .home { display: none; }
+.home, .main { --padl: max(20px, env(safe-area-inset-left, 0px)); --padr: max(20px, env(safe-area-inset-right, 0px));
+  max-width: 44rem; margin-inline: auto; padding: 0 var(--padr) 80px var(--padl); min-width: 0; }
+.home { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
+.main { display: flex; flex-direction: column; }
+.shell:not(.narrow) .main { max-width: 78rem; }
+.shell.doc-open .main { max-width: none; padding: 0; --padl: 0px; --padr: 0px; }
+.bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; min-height: 52px; background: var(--bg);
+  border-bottom: 1px solid var(--line); margin-inline: calc(-1 * var(--padl)) calc(-1 * var(--padr));
+  padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+.bar .cur { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#back { color: var(--accent); flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#barItem { display: flex; align-items: center; gap: 4px; }
+/* popovers under the bar's right end: the map and an item's menu (display only while open: an author display rule
+   would override the browser's hiding of a closed popover) */
+:is(#mapbox, .menu):popover-open { position: fixed; inset: 58px 12px auto auto; margin: 0; width: min(22rem, calc(100vw - 24px));
+  max-height: 70dvh; overflow: auto; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px; box-shadow: 0 8px 30px rgb(0 0 0 / .18); display: flex; flex-direction: column; gap: 6px; }
 header.top h1 { font-size: 22px; }
-.nav h3 { margin: 0; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.nav form.fields { grid-template-columns: 1fr; padding: 4px 10px 12px; }
-.nav form.fields label, .nav form.fields label.half, .nav form.fields label.third, .nav form.fields .actions { grid-column: auto; }
-#list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }   /* room under the last row to drop at the end */
+.docs h3 { margin: 0; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+#list { display: flex; flex-direction: column; gap: 18px; padding-bottom: 10px; }   /* room under the last row to drop at the end */
 details.course > summary { padding: 4px 2px 6px; }
 .course-head h2 { font-size: 12px; }
 .rows { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
-.crow { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none;
-  border-radius: 8px; padding: 6px 8px; }
-.crow:hover { background: var(--accent-soft); }
-.crow.on { border-color: var(--accent); background: var(--accent-soft); }
+.crow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; text-align: left; border: 0; background: none;
+  border-radius: 8px; padding: 6px 8px; font-size: 16px; }
+.crow:hover, .crow.on { background: var(--accent-soft); }
+.crow.got .t { color: var(--muted); }
 .crow .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* where a dragged item or section will land: a line above or below a row or a section */
 :is(.crow, details.course).drop-before { box-shadow: 0 -3px 0 var(--accent); }
 :is(.crow, details.course).drop-after { box-shadow: 0 3px 0 var(--accent); }
-.crow .pill { padding: 3px 6px; font-size: 10px; }
 .docs { display: flex; flex-direction: column; gap: 2px; }
-.mapbox { display: flex; flex-direction: column; gap: 6px; }
-.concept { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.c-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.c-head h2 { flex: 1; min-width: 12em; margin: 0; font: 600 22px/1.25 var(--ui); overflow-wrap: anywhere; }
-.c-material { display: flex; flex-direction: column; gap: 6px; }
-.root { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.concept { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding-top: 28px; }
+.root { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.root > .btn { align-self: flex-start; }
+.start { display: flex; flex-wrap: wrap; gap: 8px; }
+/* the bar's controls for the item: the status and the ⋯ menu */
+.got::before { content: "○ "; }
+.got[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.got[aria-pressed="true"]::before { content: "✓ "; }
+.btn.more { font-size: 20px; line-height: 1; min-width: 44px; }
+.menu .btn { width: 100%; min-height: 44px; text-align: left; color: var(--ink); }
+.menu .btn.danger { color: var(--danger); }
+.bar .btn { min-height: 44px; }
+/* the chat tree (reader/tree.js) styles itself after this sheet, so every override is prefixed with .concept */
+.concept .tq-acts:empty { display: none; }
+.concept .tq-acts .tq-btn { border-color: transparent; background: var(--field); }
+.concept .tq-acts .tq-btn.go { border-color: transparent; color: var(--accent); }
+.concept .tq-ask { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+.concept .tq-ask .tq-quote { flex: 0 0 100%; }
+.concept .tq-ask textarea { flex: 1; width: auto; min-width: 0; background: var(--field); border-color: transparent; }
+.concept .tq-mono { text-transform: none; letter-spacing: 0; font: 600 13px/1.3 var(--ui); color: var(--muted); }
 .tq-live { font: 400 17px/1.6 var(--read); overflow-wrap: anywhere; min-width: 0; }
 .tq-user .prose { font: 400 15px/1.5 var(--ui); }
 .tq-col .prose, .tq-col .tq-live { font-size: 16px; }
-.pick { color: var(--muted); }
-.shell.doc-open .main { padding: 0; gap: 0; }
-#docview { height: 100dvh; display: flex; flex-direction: column; min-width: 0; }
-.shell.narrow #docview { height: calc(100dvh - 58px); }
+#docview { height: calc(100dvh - 53px); display: flex; flex-direction: column; min-width: 0; }
 .docbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .docbar .sp { flex: 1; }
 .docbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
@@ -219,14 +218,13 @@ details.course.shelf { margin-top: 8px; }
 </style>
 </head>
 <body>
-<div class="shell" id="app" data-claude="wait" data-db="wait">
-  <aside class="nav" id="nav">
-    <div class="navbar"><button class="btn" id="navBtn" type="button" aria-expanded="false" aria-controls="nav">☰ List and map</button><span class="cur" id="navCur"></span></div>
+<div class="shell" id="app" data-claude="wait" data-db="wait" data-screen="list">
+  <section class="home" id="home">
     <header class="top">
-      <h1>Carrel</h1>
-      <div class="tally" id="tally">Items from your courses, each with an explanation and its own chat.</div>
+      <div class="head"><h1>Carrel</h1><button class="btn quiet" id="lib" type="button" hidden>Library</button></div>
       <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
     </header>
+    <div class="state" id="state"><strong>Loading your items…</strong>Each item you add appears in the list, grouped by course. Open one to read its explanation and ask follow-up questions.</div>
 
     <details class="add needs-db" id="add">
       <summary>+ Add an item</summary>
@@ -244,20 +242,20 @@ details.course.shelf { margin-top: 8px; }
     <div id="list"></div>
     <div class="docs" id="docs"></div>
     <div><button class="btn quiet needs-db" id="export" type="button">Export everything</button></div>
-    <div class="mapbox" id="mapbox" hidden><h3>Map</h3><div id="map"></div></div>
-  </aside>
+  </section>
 
   <main class="main" id="main">
+    <div class="bar" id="bar"><button class="btn quiet" id="back" type="button">‹ Items</button><span class="cur" id="barTitle"></span><button class="btn quiet" id="mapBtn" type="button" popovertarget="mapbox" hidden>Map</button><span id="barItem"></span></div>
     <div class="notice" id="claude-note" hidden>Claude isn't available in this view. Saved explanations and chats are shown; asking is turned off.</div>
-    <div class="state" id="state"><strong>Loading your items…</strong>Each item you add appears in the list, grouped by course. Open one to read its explanation and ask follow-up questions.</div>
     <div id="view"></div>
     <div id="docview" hidden>
-      <div class="docbar" id="docbar"><button class="btn quiet" id="docBack" type="button"></button><span class="sp notice" id="docMsg"></span>
+      <div class="docbar" id="docbar"><span class="sp notice" id="docMsg"></span>
         <label class="needs-db" id="docSecL">Subsection<input type="text" id="docSec" list="sec-list" autocomplete="off" placeholder="none"><datalist id="sec-list"></datalist></label>
         <button class="btn quiet needs-db" id="docShelf" type="button"></button></div>
       <div class="reader-host" id="readerHost"></div>
     </div>
   </main>
+  <div class="mapbox" id="mapbox" popover><div id="map"></div></div>
 </div>
 
 <script>
@@ -278,7 +276,7 @@ window.MathJax = {
 const L = window.CatchupLib;
 const APP = window.CarrelApp || null;   // inside the Carrel app (app/Carrel/Web/shim.js); null on claude.ai
 const app = document.getElementById("app"), list = document.getElementById("list"), view = document.getElementById("view"), docview = document.getElementById("docview");
-if (APP) app.dataset.host = "app";
+if (APP) { app.dataset.host = "app"; const lib = document.getElementById("lib"); lib.hidden = false; lib.onclick = () => APP.library(); }
 const STATUS = { new: "New", got: "Got it" };   // a stored "shaky" reads as New
 const QUICK = {
   "Simpler": "Explain this more simply, intuition first.",
@@ -490,48 +488,61 @@ function buildPanel(id) {
   const c = () => S.concepts.get(id);
   const P = { id, turns: [], loaded: false, err: new Map() };
   P.el = h("article", "concept");
+  const btn = (cls, label, fn) => { const b = h("button", cls, label); b.type = "button"; b.onclick = fn; return b; };
 
-  const head = h("div", "c-head");
-  P.title = h("h2"); P.seg = h("div", "seg needs-db");
-  for (const [s, label] of Object.entries(STATUS)) { const b = h("button", "", label); b.type = "button"; b.dataset.s = s; b.onclick = () => save(id, { status: s }); P.seg.append(b); }
-  head.append(P.title, P.seg);
+  // the bar's controls for this item (openConcept puts them in #barItem): the status, and ⋯ with its menu
+  P.tools = h("span", "tools");
+  P.got = btn("btn quiet got needs-db", "Got it", () => save(id, { status: c().status === "got" ? "new" : "got" }));
+  P.got.dataset.s = "got";
+  const menu = h("div", "menu"); menu.popover = "auto"; menu.id = "menu-" + id;
+  const more = btn("btn quiet more", "⋯"); more.setAttribute("aria-label", "More"); more.setAttribute("popovertarget", menu.id);
+  const close = () => { if (menu.matches(":popover-open")) menu.hidePopover(); };
+  const del = btn("btn quiet danger needs-db", "Delete item", () => {
+    if (del.dataset.armed) { close(); return removeConcept(id); }
+    del.dataset.armed = "1"; del.textContent = "Really delete?";
+    setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete item"; }, 4000);
+  });
+  P.again = btn("btn quiet needs-claude", "Explain again", () => { close(); enqueue({ id, explain: true, concise: true }); });
+  P.againFull = btn("btn quiet needs-claude", "Explain again in full", () => { close(); enqueue({ id, explain: true }); });
+  menu.append(btn("btn quiet needs-db", "Edit course material", () => { close(); editSources(true); }), P.again, P.againFull, del);
+  P.tools.append(P.got, more, menu);
+
+  // the head: title, note, course material
+  const head = h("header", "c-head");
+  P.title = h("h2");
   P.note = h("p", "c-note");
   P.msg = h("div", "notice"); P.msg.hidden = true;
 
-  // course material
-  const src = h("div", "sources c-material"), srcHead = h("div", "block-head");
-  srcHead.append(h("span", "mono", "COURSE MATERIAL"));
-  const srcToggle = h("button", "btn quiet needs-db", "Attach"); srcToggle.type = "button";
-  srcHead.append(srcToggle);
+  // course material: a row of links; "Edit course material" opens the editor and each source's ×
+  P.src = h("div", "sources");
   P.srcList = h("ul"); P.srcNone = h("div", "notice", "Nothing attached. Claude answers from general knowledge and may look up your slides itself.");
   const edit = h("div", "src-edit"); edit.hidden = true;
-  const sel = h("select"), from = h("input"), to = h("input"), addB = h("button", "btn", "Attach");
+  const sel = h("select"), from = h("input"), to = h("input");
   sel.id = "src-file-" + id; from.id = "src-from-" + id; to.id = "src-to-" + id;
   sel.setAttribute("aria-label", "File"); from.type = to.type = "number"; from.placeholder = "from"; to.placeholder = "to"; from.min = to.min = "0";
-  from.setAttribute("aria-label", "From slide"); to.setAttribute("aria-label", "To slide"); addB.type = "button";
-  edit.append(sel, from, to, addB);
-  srcToggle.onclick = () => { edit.hidden = !edit.hidden; if (!edit.hidden) fillFileSelect(sel, c().course); };
-  addB.onclick = () => { const s = readSource(sel, from, to); if (!s) return; edit.hidden = true; from.value = to.value = ""; save(id, { sources: [...(c().sources || []), s] }); };
-  src.append(srcHead, P.srcList, P.srcNone, edit);
+  from.setAttribute("aria-label", "From slide"); to.setAttribute("aria-label", "To slide");
+  const addB = btn("btn", "Attach", () => { const s = readSource(sel, from, to); if (!s) return; from.value = to.value = ""; save(id, { sources: [...(c().sources || []), s] }); });
+  edit.append(sel, from, to, addB, btn("btn quiet", "Done", () => editSources(false)));
+  function editSources(on) {
+    edit.hidden = !on; P.src.classList.toggle("editing", on);
+    if (on) fillFileSelect(sel, c().course);
+    renderSources(P, c());
+  }
+  P.src.append(P.srcList, P.srcNone, edit);
+  head.append(P.title, P.note, P.src);
 
   // the explanation is the root of the chat tree
   P.root = h("div", "root");
-  const exHead = h("div", "block-head");
-  exHead.append(h("span", "mono", "EXPLANATION"));
-  P.explBtn = h("button", "btn needs-claude", "Explain"); P.explBtn.type = "button";
-  P.explBtn.title = "A concise explanation: intuition and plot kept, the in-depth part cut to the essentials";
-  P.explBtn.onclick = () => enqueue({ id, explain: true, concise: true });
-  const conciseBtn = h("button", "btn needs-claude", "In full"); conciseBtn.type = "button";
-  conciseBtn.title = "The full-length explanation, with the whole in-depth part";
-  conciseBtn.onclick = () => enqueue({ id, explain: true });
-  P.stop = h("button", "btn", "Stop"); P.stop.type = "button"; P.stop.hidden = true;
-  P.stop.onclick = () => S.busy && S.busy.ctl.abort();
-  const exBtns = h("div"); exBtns.style.cssText = "display:flex;gap:6px";
-  exBtns.append(P.stop, conciseBtn, P.explBtn);
-  exHead.append(exBtns);
   P.expl = h("div", "prose");
+  P.stop = btn("btn", "Stop", () => S.busy && S.busy.ctl.abort()); P.stop.hidden = true;
+  P.start = h("div", "start needs-claude");
+  const explB = btn("btn primary", "Explain", () => enqueue({ id, explain: true, concise: true }));
+  explB.title = "A concise explanation: intuition and plot kept, the in-depth part cut to the essentials";
+  const fullB = btn("btn quiet", "Explain in full", () => enqueue({ id, explain: true }));
+  fullB.title = "The full-length explanation, with the whole in-depth part";
+  P.start.append(explB, fullB);
   P.anim = h("div", "anims"); P.anim.hidden = true;
-  P.root.append(exHead, P.expl, P.anim);
+  P.root.append(P.expl, P.stop, P.start, P.anim);
 
   // the chat: a tree hanging from the explanation
   const fkey = "catchup.focus." + id;
@@ -541,7 +552,8 @@ function buildPanel(id) {
     root: () => P.root, rootTitle: "Explanation", foldRoot: true, focus: saved,
     answer: (t) => { const e = h("div", "prose"); renderMd(e, t.content); return e; },
     text: (el, s) => renderInline(el, s),
-    quick: Object.entries(QUICK),
+    get quick() { return c() && c().explanation ? Object.entries(QUICK) : []; },   // nothing to act on before an explanation
+    placeholder: (nid) => (nid == null ? "Ask a question…" : "Ask from here…"),
     ask: (parent, q, quote) => askChat(id, parent, q, quote),
     retry: (n) => enqueue({ id, turn: n.id }),
     canAsk: () => !!S.sample,
@@ -551,14 +563,8 @@ function buildPanel(id) {
     onFocus: (f) => { try { if (f) localStorage.setItem(fkey, f); else localStorage.removeItem(fkey); } catch {} if (S.cur === id) drawMap(); },
   });
 
-  const foot = h("div", "foot"), del = h("button", "btn quiet danger needs-db", "Delete item"); del.type = "button";
-  del.onclick = () => {
-    if (del.dataset.armed) return removeConcept(id);
-    del.dataset.armed = "1"; del.textContent = "Really delete?";
-    setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete item"; }, 4000);
-  };
-  foot.append(h("span"), del);
-  P.el.append(head, P.note, P.msg, src, P.V.el, foot);
+  P.el.append(head, P.msg, P.V.el);
+  P.hasExpl = !!c().explanation;
   updatePanel(P, c());
   P.V.draw([]);
   return P;
@@ -570,7 +576,7 @@ function loadChat(P) {
 
 function updatePanel(P, c) {
   if (P.shownTitle !== c.title) { P.shownTitle = c.title; renderInline(P.title, c.title); }
-  for (const b of P.seg.children) b.setAttribute("aria-pressed", String(b.dataset.s === c.status));
+  P.got.setAttribute("aria-pressed", String(c.status === "got"));
   P.note.hidden = !c.note; P.note.textContent = c.note || "";
   renderSources(P, c);
   const streaming = S.busy && S.busy.id === c.id && S.busy.explain;
@@ -584,14 +590,15 @@ function updatePanel(P, c) {
   const sig = JSON.stringify(anims);
   if (P.animSig !== sig) {
     P.animSig = sig; P.anim.hidden = !anims.length;
-    P.anim.replaceChildren(h("span", "mono", "ANIMATIONS"), ...anims.map((a) => {
+    P.anim.replaceChildren(h("span", "label", "Animations"), ...anims.map((a) => {
       const f = h("figure", "anim"), v = h("video"), cap = h("figcaption", "notice");
       v.src = a.src; v.controls = true; v.preload = "metadata"; v.playsInline = true;
       renderInline(cap, String(a.title || "")); f.append(v, cap); return f;
     }));
   }
-  P.explBtn.textContent = c.explanation ? "Regenerate" : "Explain";
-  P.explBtn.classList.toggle("primary", !c.explanation);
+  P.start.hidden = !!c.explanation || !!streaming;
+  P.again.hidden = P.againFull.hidden = !c.explanation;
+  if (P.hasExpl !== !!c.explanation) { P.hasExpl = !!c.explanation; P.V.redraw(); }   // the quick buttons come and go with it
 }
 
 function renderSources(P, c) {
@@ -604,11 +611,14 @@ function renderSources(P, c) {
       const a = h("button", "link", sourceLabel(s)); a.type = "button"; a.title = "Open the PDF here";
       a.onclick = () => (APP ? APP.openPDF(s.file, fileTitle(s.file), sec && sec.page) : openDoc({ hash: L.readerUrl(s.file, sourceLabel(s), sec && sec.page) }, c.id)); li.append(a);
     } else if (!missing.includes(s.file)) li.textContent = sourceLabel(s);
-    const x = h("button", "needs-db", "×"); x.type = "button"; x.title = "Remove this source";
+    const x = h("button", "x needs-db", "×"); x.type = "button"; x.title = "Remove this source"; x.setAttribute("aria-label", "Remove this source");
     x.onclick = () => save(c.id, { sources: c.sources.filter((_, j) => j !== i) });
     li.append(x); return li;
   }));
-  P.srcNone.hidden = (c.sources || []).length > 0;
+  const n = (c.sources || []).length, editing = P.src.classList.contains("editing");
+  P.src.hidden = !n && !editing;
+  P.srcList.hidden = !n;
+  P.srcNone.hidden = n > 0 || !editing;
 }
 function showMsg(P, text, isErr) { P.msg.hidden = !text; P.msg.className = "notice" + (isErr ? " err" : ""); P.msg.textContent = text || ""; }
 
@@ -618,29 +628,44 @@ function openConcept(id) {
   docview.hidden = true; app.classList.remove("doc-open"); renderDocs();
   try { localStorage.setItem("catchup.open", id); } catch {}
   const P = panelOf(id);
-  document.getElementById("state").hidden = true;
   view.replaceChildren(P.el);
+  document.getElementById("barItem").replaceChildren(P.tools);
   P.V.redraw();
   if (!P.loaded) loadChat(P);
   for (const r of list.querySelectorAll(".crow")) r.classList.toggle("on", r.dataset.id === id);
   const sec = list.querySelector('details.course[data-course="' + CSS.escape(S.concepts.get(id).course) + '"]');
   if (sec) sec.open = true;
-  renderInline(document.getElementById("navCur"), S.concepts.get(id).title);
-  setNav(false);
+  document.getElementById("back").textContent = "‹ Items";
+  document.getElementById("barTitle").textContent = "";
+  show("item");
   drawMap();
 }
 function drawMap() {
   if (S.doc) return drawDocMap();
-  const P = S.cur && S.panels.get(S.cur), box = document.getElementById("mapbox");
-  box.hidden = !P || !(P.turns && P.turns.length);   // a map only once the item has a chat
-  if (!box.hidden) document.getElementById("map").replaceChildren(P.V.map((nid) => { P.V.setFocus(nid); setNav(false); }));
+  const P = S.cur && S.panels.get(S.cur), btn = document.getElementById("mapBtn");
+  btn.hidden = !P || !(P.turns && P.turns.length);   // a map only once the item has a chat
+  if (!btn.hidden) document.getElementById("map").replaceChildren(P.V.map((nid) => { P.V.setFocus(nid); closeMap(); }));
 }
-function setNav(open) {
-  app.classList.toggle("nav-open", open);
-  document.getElementById("navBtn").setAttribute("aria-expanded", String(open));
+function closeMap() { const m = document.getElementById("mapbox"); if (m.matches(":popover-open")) m.hidePopover(); }
+// One screen at a time (#app's data-screen): "list", "item" or "doc". The list keeps its place; an item or a PDF
+// opens at its top.
+let listY = 0;
+function show(screen) {
+  const was = app.dataset.screen;
+  if (was === screen) return;
+  if (was === "list") listY = window.scrollY;
+  app.dataset.screen = screen;
+  window.scrollTo(0, screen === "list" ? listY : 0);
 }
-document.getElementById("navBtn").onclick = () => setNav(!app.classList.contains("nav-open"));
-// Wide (about 1000 px and up): sidebar + side-by-side chat. Narrow: fold-out on top + nested chat.
+// Back: to the item a PDF was opened from, else to the list. On the list the last item stays marked, but a relaunch
+// starts on the list.
+document.getElementById("back").onclick = () => {
+  if (app.dataset.screen === "doc" && S.docFrom && S.concepts.has(S.docFrom)) return openConcept(S.docFrom);
+  if (app.dataset.screen === "doc") { S.doc = null; docview.hidden = true; app.classList.remove("doc-open"); renderDocs(); }
+  try { localStorage.removeItem("catchup.open"); } catch {}
+  show("list");
+};
+// Wide (about 1000 px and up): side-by-side chat. Narrow: nested chat.
 new ResizeObserver(() => {
   const narrow = app.clientWidth < 1000;
   if (narrow === app.classList.contains("narrow")) return;
@@ -693,7 +718,7 @@ async function run(r) {
   try {
     let path = [];
     if (r.explain) {
-      P.stop.hidden = false; showMsg(P, "");
+      P.stop.hidden = false; P.start.hidden = true; showMsg(P, "");
       outEl = P.expl; P.expl.replaceChildren(h("p", "empty", "Thinking…"));
     } else {
       const prior = await chatOf(id).load();            // fresh read: another device may have added turns
@@ -733,7 +758,8 @@ async function run(r) {
     if (code === "not_granted" || code === "sampling_disabled" || code === "not_declared" || code === "capability_disabled") claudeOff();
     if (r.explain) {
       P.shownExpl = undefined;
-      showMsg(P, code === "cancelled" ? "" : (ERR[code] || "The explanation was interrupted.") + " Use the Explain button to try again.", code !== "cancelled");
+      const again = S.concepts.get(id)?.explanation ? " Use ⋯, Explain again, to retry." : " Use the Explain button to try again.";
+      showMsg(P, code === "cancelled" ? "" : (ERR[code] || "The explanation was interrupted.") + again, code !== "cancelled");
     } else P.err.set(r.turn, code === "cancelled" ? "Stopped." : ERR[code] || "The answer was interrupted and was not saved.");
   } finally {
     S.busy = null; P.stop.hidden = true;
@@ -838,33 +864,34 @@ function ensureReader() {
 }
 function showDocView(from) {
   S.cur = null; S.docFrom = from || null;
-  view.replaceChildren(); document.getElementById("state").hidden = true;
+  view.replaceChildren();
   docview.hidden = false; app.classList.add("doc-open");
   for (const r of list.querySelectorAll(".crow")) r.classList.remove("on");
-  document.getElementById("docBack").hidden = !from;
-  if (from) renderInline(document.getElementById("docBack"), "← " + S.concepts.get(from).title);
-  setNav(false);
+  renderInline(document.getElementById("back"), from ? "‹ " + S.concepts.get(from).title : "‹ Items");
+  document.getElementById("barTitle").textContent = "";
+  document.getElementById("barItem").replaceChildren();
+  document.getElementById("mapBtn").hidden = true;
+  show("doc");
 }
 // o: {id} of a saved paper, or {hash} of a PDF published beside the page (CatchupLib.readerUrl). from: the concept it came from.
 async function openDoc(o, from) {
   S.doc = o.id || "…"; showDocView(from);
   let api;
-  try { api = await ensureReader(); } catch (e) { showState("The PDF reader didn't load.", "Check your connection and reload the page."); return; }
+  try { api = await ensureReader(); } catch (e) { document.getElementById("docMsg").textContent = "The PDF reader didn't load. Check your connection and reload the page."; return; }
   if (o.hash) o = MarginReader.parseOpenHash(o.hash.slice(o.hash.indexOf("#")));
   if (!o) return;
   S.doc = o.id;
   try { localStorage.setItem("catchup.open", "doc:" + o.id); } catch {}
-  document.getElementById("navCur").textContent = (S.papers.find((x) => x.id === o.id) || o).name || "";
+  document.getElementById("barTitle").textContent = (S.papers.find((x) => x.id === o.id) || o).name || "";
   renderDocs();
   const same = api.paper() && api.paper().id === o.id && !o.page;   // already open: keep its place and open cards
   if (!same) { if (o.file) await api.openFile(o); else await api.openPaperById(o.id, o.page); }
   syncDocs(); drawMap();
 }
-document.getElementById("docBack").onclick = () => S.docFrom && openConcept(S.docFrom);
 function syncDocs() {
   if (S.reader) S.papers = S.reader.papers().slice();
   const p = S.papers.find((x) => x.id === S.doc);
-  if (p) document.getElementById("navCur").textContent = p.name || "";
+  if (p) document.getElementById("barTitle").textContent = p.name || "";
   renderDocs();
 }
 // Papers: what you read and study, in subsections you name. Course files: slides and whiteboards that topics and
@@ -873,7 +900,7 @@ function syncDocs() {
 const shelfOf = (p) => p.shelf || (p.file ? "course" : "paper");
 const folded = new Set(["@course"]);   // groups folded in the sidebar; Course files starts folded
 function renderDocs() {
-  if (APP) { const lib = h("button", "btn quiet", "Library"); lib.type = "button"; lib.onclick = () => APP.library(); return document.getElementById("docs").replaceChildren(h("h3", "", "Papers"), lib); }
+  if (APP) return document.getElementById("docs").replaceChildren();   // the app's library is the header's Library button
   const row = (p) => {
     const r = h("button", "crow" + (S.doc === p.id ? " on" : "")); r.type = "button";
     r.append(h("span", "t", p.name || "Untitled PDF"));
@@ -894,7 +921,7 @@ function renderDocs() {
     const d = dropTo(h("details", "course shelf"), patch), head = h("summary", "course-head");
     d.open = !folded.has(key) || ps.some((p) => p.id === S.doc);
     d.ontoggle = () => { if (d.open) folded.delete(key); else folded.add(key); };
-    head.append(h("h2", "", title), h("span", "mono count", String(ps.length)));
+    head.append(h("h2", "", title), h("span", "count", String(ps.length)));
     const rows = h("div", "rows"); rows.append(...ps.map(row));
     d.append(head, rows); return d;
   };
@@ -926,13 +953,13 @@ document.getElementById("docShelf").onclick = () => { const p = curPaper(); if (
 document.getElementById("docSec").onchange = (e) => { const p = curPaper(), v = e.target.value.trim(); if (p && v !== (p.section || "")) savePaper(p, { section: v }); };
 // The map of a document: its boxes in page order, each with its branches.
 function drawDocMap() {
-  const api = S.reader, box = document.getElementById("mapbox"), map = document.getElementById("map");
+  const api = S.reader, map = document.getElementById("map");
   const notes = api ? api.notes() : [];
-  box.hidden = !notes.length;   // a map only once the PDF has boxes
+  document.getElementById("mapBtn").hidden = !notes.length;   // a map only once the PDF has boxes
   if (!notes.length) return;
   map.replaceChildren(...notes.map((n) => {
     const title = (n.kind === "edit" ? "Edit " : "Box ") + n.num + " · p. " + n.page;
-    const m = T.mapEl(T.build(n.kind === "edit" ? [] : n.messages), api.noteFocus(n.id), (nid) => { api.focus(n.id, nid); setNav(false); }, title);
+    const m = T.mapEl(T.build(n.kind === "edit" ? [] : n.messages), api.noteFocus(n.id), (nid) => { api.focus(n.id, nid); closeMap(); }, title);
     m.classList.toggle("off", api.activeId() !== n.id);
     return m;
   }));
@@ -951,7 +978,9 @@ function rowOf(c) {
 function updateRow(c) {
   const r = rowOf(c);
   if (r._shown !== c.title) { r._shown = c.title; renderInline(r._t, c.title); }
-  r._pill.dataset.s = c.status; r._pill.textContent = STATUS[c.status] || c.status;
+  r._pill.dataset.s = c.status; r._pill.textContent = c.status === "got" ? "✓" : "";
+  if (c.status === "got") r._pill.setAttribute("aria-label", "Got it"); else r._pill.removeAttribute("aria-label");
+  r.classList.toggle("got", c.status === "got");
 }
 
 function onConcepts(snap) {
@@ -969,11 +998,10 @@ function onConcepts(snap) {
     S.concepts.set(doc.id, c);
     updateRow(c);
     if (S.panels.has(doc.id)) updatePanel(S.panels.get(doc.id), c);
-    if (S.cur === doc.id) renderInline(document.getElementById("navCur"), c.title);
   }
   for (const id of [...S.concepts.keys()]) if (!ids.has(id)) {
     S.concepts.delete(id); S.snaps.delete(id); S.rows.get(id)?.remove(); S.rows.delete(id); S.panels.delete(id); S.chats.delete(id);
-    if (S.cur === id) { S.cur = null; view.replaceChildren(); drawMap(); try { localStorage.removeItem("catchup.open"); } catch {} }
+    if (S.cur === id) { S.cur = null; view.replaceChildren(); drawMap(); try { localStorage.removeItem("catchup.open"); } catch {} if (app.dataset.screen === "item") show("list"); }
   }
   layout();
 }
@@ -994,7 +1022,7 @@ function layout() {
       const h2 = h("h2", "", k), ren = h("button", "btn quiet icon needs-db"), right = h("span");
       ren.innerHTML = PENCIL; ren.title = "Rename section"; ren.setAttribute("aria-label", "Rename section");
       ren.type = "button"; ren.onclick = (e) => { e.preventDefault(); e.stopPropagation(); renameBand(h2, k); };
-      right.append(h("span", "mono count"), ren);
+      right.append(h("span", "count"), ren);
       head.append(h2, right);
       rows.append(...all.filter((c) => c.course === k).map((c) => S.rows.get(c.id)));
       sec.append(head, rows);
@@ -1024,12 +1052,8 @@ function layout() {
     b.onclick = () => { S.filter = k; try { localStorage.setItem("catchup.filter", k); } catch {} layout(); };
     return b;
   }));
-  document.getElementById("tally").textContent = all.length
-    ? counts.got + " of " + all.length + " items closed"
-    : "Items from your courses, each with an explanation and its own chat.";
   const state = document.getElementById("state");
-  if (!all.length) showState("No items yet.", "Use “Add an item” in the list: name it, pick the course, and attach the lecture it came from.");
-  else if (!S.cur && !S.doc) showState("Pick an item from the list.", "Its explanation opens here, with its chat beside it.");
+  if (!all.length) showState("No items yet.", "Use “Add an item” above: name it, pick the course, and attach the lecture it came from.");
   else state.hidden = true;
 }
 

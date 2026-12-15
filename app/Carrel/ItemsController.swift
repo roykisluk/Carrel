@@ -256,7 +256,7 @@ extension ItemsController: UITextFieldDelegate {
       },
     };
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
-    let field = UITextField(frame: CGRect(x: view.bounds.width - 400, y: 40, width: 380, height: 30))   // top right: no keyboard over it, the page's bar uncovered
+    let field = UITextField(frame: CGRect(x: (view.bounds.width - 300) / 2, y: 40, width: 300, height: 30))   // top centre: no keyboard over it, the bar's ends uncovered
     field.accessibilityIdentifier = "js"
     field.borderStyle = .roundedRect
     field.autocorrectionType = .no
@@ -265,11 +265,11 @@ extension ItemsController: UITextFieldDelegate {
     field.smartDashesType = .no
     field.spellCheckingType = .no
     field.delegate = self
-    field.autoresizingMask = [.flexibleLeftMargin]
-    let out = UILabel(frame: CGRect(x: view.bounds.width - 400, y: 72, width: 380, height: 30))
+    field.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin]
+    let out = UILabel(frame: CGRect(x: (view.bounds.width - 300) / 2, y: 72, width: 300, height: 30))
     out.accessibilityIdentifier = "js-out"
     out.tag = 7
-    out.autoresizingMask = [.flexibleLeftMargin]
+    out.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin]
     view.addSubview(field)
     view.addSubview(out)
   }

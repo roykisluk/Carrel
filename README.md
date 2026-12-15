@@ -3,19 +3,23 @@
 A single-page study companion that runs as a [claude.ai](https://claude.ai) Artifact. You keep a list of concepts from
 your courses (items): things you missed, things you are learning for the first time, problem sets, recitations,
 papers. Each item has a saved explanation and a branching chat with Claude, grounded in your own course material.
+The page shows one screen at a time: the list, or one open item (or PDF) under a bar with "‹ Items", its status, a
+map of its chat and a ⋯ menu (course material, explain again, delete).
 
 - **Sections** per course, with drag-and-drop to reorder items, move them between sections, or reorder the sections,
   and rename.
 - **Status** per item: New or Got it, with a filter.
-- **Explain / In full / Regenerate** writes a saved explanation (concise by default) (intuition first, then the in-depth treatment, every
-  equation explained in words). Quick buttons: Simpler, More rigorous, Worked example, Quiz me.
+- **Explain / Explain in full** writes a saved explanation (concise by default) (intuition first, then the in-depth
+  treatment, every equation explained in words); ⋯ has Explain again. Once there is an explanation, quick buttons:
+  Simpler, More rigorous, Worked example, Quiz me.
 - **Course material**: attach lecture slides (by slide range) to a concept; Claude can also open other slides itself
   with a `read_slides` tool.
 - **Plots** inside answers: Claude writes a small JSON `plot` block; the page draws it, with a slider and Play for a
   parameter.
 - **Requests queue**: ask in several concepts at once; they run one after another.
-- **PDFs open in place** in the reader (`reader/`), so you can ask about a passage of the original slides or paper. The sidebar lists Papers, in
-  subsections you name, and a folded Course files group for slides that items point to.
+- **PDFs open in place** in the reader (`reader/`), so you can ask about a passage of the original slides or paper. The list screen shows Papers
+  under the items, in subsections you name, and a folded Course files group for slides that items point to (in the
+  app, the header's Library button opens the app's library instead).
 - **A map** of the open item's chat tree, or of the open PDF's boxes.
 - **Export everything** saves one JSON file with every document of the page's database and every uploaded PDF, for
   the Carrel app's import.

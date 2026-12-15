@@ -254,3 +254,17 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   titles (since 2026-11-24, so also in history, left there: rewriting needs a force-push); now made-up ones. Dead
   end: "the bar scrolls away when the page scrolls" was the test's own keyboard (the `js` field): with the keyboard
   hidden (`app.keyboards.buttons["Hide keyboard"]`) the bar stays at the top. Measure layout with it hidden.
+- 2026-12-15. One screen at a time (the page). Symptom: on an upright iPad the folded "List and map" bar took half
+  the screen with nothing in it, and the item screen was crowded (title twice, mono labels, nine bordered controls).
+  Root cause: the list and the item shared one layout (a grid with a sidebar), so each width needed its own fold-out
+  rules, and in one column the grid's rows shared the spare height. Fix: `#app[data-screen]` is `list`, `item` or
+  `doc`, and CSS shows the list (`.home`) or `main` (a sticky bar, then the item or the PDF), never both, at any width;
+  `show()` keeps the list's scroll place; `.narrow` now only picks the chat's look. Status, map, course material,
+  explain again and delete moved into the bar and its ⋯ menu (HTML `popover`). `testOneScreenAtATime` measures the
+  item's top in both orientations (52 pt). Traps: `reader/tree.js` appends its `<style>` after the page's, so a page
+  rule of the same specificity loses; every override is prefixed `.concept `, with the tree's full compound selector
+  (`.concept .tq-acts .tq-btn.go`). A `display` rule on a `[popover]` element beats the browser's hiding of a closed
+  one, so the map and menu get `display` only under `:popover-open`. The test field (`js`) moved to the top centre,
+  300 pt wide, so it covers neither end of the bar. `#lib` is in the markup, so its test waits for `hidden` to be
+  false, not for a count. Not run on claude.ai (papers list, "+ Add PDF", the in-page PDF view and its Back, Export):
+  checked by reading the code only.
