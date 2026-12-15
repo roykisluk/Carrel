@@ -197,3 +197,24 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   the iPad. `tools/icon.swift` draws it (a stack of index cards on library green, the top one a checklist) into
   `app/Carrel/Assets.xcassets`; edit the script, not the PNG. `project.yml` excludes Margin's `Assets.xcassets` from
   the Margin source path, so only Carrel's catalog is compiled (checked: one AppIcon in the built `Assets.car`).
+- 2026-12-15. Task 5, the real export and the iPad sitting. The export (146 KB, 56 documents, no uploaded PDFs)
+  held none of the three risks: no figure in a note answer, no lone surrogate, no edit-mode note. The shared folder
+  was backed up with `ditto` first; `carrel-import` wrote 38 concepts, 6 chats, 6 notes, 6 papers, nothing missing
+  (5 papers added to the library, the sixth's PDF and entry were there already). The first "export" the person
+  brought was the artifact's own file download (page code and materials, a zip): the export is only the page's
+  "Export everything" button, at the bottom of the left column.
+- 2026-12-15. Symptom: on the iPad, after picking the folder, the page said "Still loading…" for over 40 minutes.
+  Root cause: iPadOS 27 lists files iCloud has not brought down under their real names (the probe: "0 begin with a
+  dot"), so `DocStore.sync` and `Materials.refresh` take the coordinated-read path for each, which waits for that
+  file's download, one file at a time, on the serial queue the page's first `list` waits behind. The 56 documents
+  came in about 3.7 s each; then one 1.4 KB lecture note never came (35 minutes, no progress), and everything
+  behind it waited. Fix for the sitting: the person set the shared folder to "Keep Downloaded" in Files (iPad and
+  iPhone); after a relaunch, sync took 0 s, the refresh 0.149 s (35 notes copied), a PDF read 0.004 s, the first
+  snapshot 0.421 s after `viewDidLoad`. Open: the app still lets a file iCloud is slow to bring down hold the whole
+  list back; the design's answer (check 3) is copying material over the cable, and the page's reads should not
+  wait for sync at all.
+- 2026-12-15. Task 5 checks on the iPad (the person): 3 passed (items and material there without opening Files;
+  "Open the PDF" lands on the slide); 4 partly: the list is readable within a second of reopening, the keyboard does
+  not cover "Add an item"; failed: dragging (a section dragged onto another looks as if it would go inside it; an
+  item cannot be put at the bottom of the list), and scrolling a PDF jumps now and then and drifts sideways with a
+  finger drawn down not quite straight. Both sent to be fixed (the PDF part is Margin's reader).
