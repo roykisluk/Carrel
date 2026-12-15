@@ -115,20 +115,26 @@ final class ItemsTests: XCTestCase {
     defer { XCUIDevice.shared.orientation = .portrait }
     for (o, narrow) in [(UIDeviceOrientation.portrait, "true"), (.landscapeLeft, "false")] {
       XCUIDevice.shared.orientation = o
+      sleep(2)   // a tap during the rotation can leave the js field without keyboard focus
       js("app.classList.contains('narrow')") { $0 == narrow }
       js("T.rows()") { $0.split(separator: "|").count == 4 }
       XCTAssertEqual(js("app.dataset.screen"), "list")
       XCTAssertEqual(js("T.rect('main').split(',')[3]"), "0")
       shot("list \(narrow == "true" ? "upright" : "landscape")")
+      js("document.getElementById('home').style.paddingBottom = '3000px', scrollTo(0, 400), scrollY") { $0 == "400" }
       js(#"T.click('#list .crow[data-id="c1"]')"#) { $0 == "ok" }
       XCTAssertEqual(js("app.dataset.screen"), "item")
       XCTAssertEqual(js("T.rect('#home').split(',')[3]"), "0")
       let top = Int(js("T.rect('#view').split(',')[1]")) ?? 999
       XCTAssertLessThan(top, 70)
+      // nothing wider than the window, and the bar's right end inside it
+      XCTAssertEqual(js("document.documentElement.scrollWidth <= innerWidth && document.getElementById('barItem').getBoundingClientRect().right <= innerWidth"), "true")
       shot("item \(narrow == "true" ? "upright" : "landscape")")
       js("T.click('#back')") { $0 == "ok" }
       XCTAssertEqual(js("app.dataset.screen"), "list")
       XCTAssertEqual(js("T.text('.crow.on .t')"), "Discount rate")
+      XCTAssertEqual(js("scrollY"), "400")   // the list's place kept
+      js("document.getElementById('home').style.paddingBottom = '', scrollTo(0, 0), 1")
     }
   }
 

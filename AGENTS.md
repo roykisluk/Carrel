@@ -268,3 +268,7 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   300 pt wide, so it covers neither end of the bar. `#lib` is in the markup, so its test waits for `hidden` to be
   false, not for a count. Not run on claude.ai (papers list, "+ Add PDF", the in-page PDF view and its Back, Export):
   checked by reading the code only.
+- 2026-12-15. Symptom: `testOneScreenAtATime` failed once in landscape with "Neither element nor any descendant has
+  keyboard focus" on the `js` field. Root cause: the field was tapped while the simulator was still rotating. Fix: wait
+  2 s after setting `XCUIDevice.shared.orientation`. The test also checks the list's scroll place survives an item
+  (a padded list scrolled to 400) and that nothing is wider than the window in either orientation.
