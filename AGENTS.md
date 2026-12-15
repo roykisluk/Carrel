@@ -246,3 +246,11 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   at the next foreground. Trap: rsync of the repo into the scratchpad brings the old `Carrel.xcodeproj` along; run
   `xcodegen -s app/project.yml` in the copy.
 
+- 2026-12-15. Task 10, the review (report kept outside the repository). Fixed: on an upright iPad the folded "List
+  and map" bar was 501 pt tall before an item was open (a 450 pt blank band). Root cause: `.shell` is a grid with
+  `min-height: 100dvh`, and in one column its two auto rows share the spare height. Fix: `.shell.narrow` is a block.
+  Controls under 44 pt (section pencil, a source's ×, the chat's buttons) get 44 pt under `(pointer: coarse)`, which
+  the iPad web view matches. `lib.test.mjs` held two real course-file ids, a real slide title and two real item
+  titles (since 2026-11-24, so also in history, left there: rewriting needs a force-push); now made-up ones. Dead
+  end: "the bar scrolls away when the page scrolls" was the test's own keyboard (the `js` field): with the keyboard
+  hidden (`app.keyboards.buttons["Hide keyboard"]`) the bar stays at the top. Measure layout with it hidden.

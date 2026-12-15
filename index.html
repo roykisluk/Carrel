@@ -156,6 +156,8 @@ svg.plot .mark { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 [data-claude="off"] .needs-claude, [data-db="off"] .needs-db { display: none !important; }
 [data-host="app"] #export { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* a finger, not a mouse: small controls get a 44px target */
+@media (pointer: coarse) { .btn.icon, .sources li button { min-width: 44px; min-height: 44px; } button.tq-btn, .sources li button.link { min-height: 44px; } }
 
 /* The single page: a sidebar (list, documents, map) beside one open item. On a narrow window (an iPad held
    upright) the sidebar folds up into a bar on top and the chat nests instead of sitting side by side. */
@@ -166,7 +168,7 @@ html, body { margin: 0; }
   padding: 18px 14px 40px max(14px, env(safe-area-inset-left, 0px)); border-right: 1px solid var(--line); background: var(--surface); }
 .navbar { display: none; }
 .main { min-width: 0; padding: 22px max(22px, env(safe-area-inset-right, 0px)) 80px 22px; display: flex; flex-direction: column; gap: 16px; }
-.shell.narrow { grid-template-columns: minmax(0, 1fr); }
+.shell.narrow { display: block; }   /* not a grid: its rows would stretch the folded bar to half the screen */
 .shell.narrow .nav { position: sticky; z-index: 30; height: auto; max-height: 85vh; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 16px; gap: 12px; }
 .shell.narrow .navbar { display: flex; align-items: center; gap: 10px; }
 .shell.narrow:not(.nav-open) .nav > :not(.navbar) { display: none !important; }

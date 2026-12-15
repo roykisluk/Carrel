@@ -1,48 +1,48 @@
-// Run: node --test Catchup/lib.test.mjs
+// Run: node --test lib.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const L = createRequire(import.meta.url)("./lib.js");
 
-const md = "---\ntitle: T\n---\n## Slide 1 — A\none\n## Slide 2\ntwo\n## Slide 15 — Balancing scores\n$X \\perp A \\mid b(X)$\n";
+const md = "---\ntitle: T\n---\n## Slide 1 — A\none\n## Slide 2\ntwo\n## Slide 15 — Law of large numbers\n$\\bar X_n \\to \\mu$\n";
 
 test("splitSections", () => {
   const s = L.splitSections(md);
   assert.deepEqual(s.map(x => x.n), [1, 2, 15]);
-  assert.equal(s[2].title, "Balancing scores");
+  assert.equal(s[2].title, "Law of large numbers");
 });
 
 test("sliceSections range, reversed, out of bounds", () => {
-  assert.match(L.sliceSections(md, 15, 15), /perp/);
-  assert.doesNotMatch(L.sliceSections(md, 1, 2), /perp/);
+  assert.match(L.sliceSections(md, 15, 15), /bar X/);
+  assert.doesNotMatch(L.sliceSections(md, 1, 2), /bar X/);
   assert.equal(L.sliceSections(md, 20, 3), "");
   assert.equal(L.sliceSections(md, 999, 999), "");
-  assert.match(L.sliceSections(md), /one[\s\S]*two[\s\S]*perp/);
+  assert.match(L.sliceSections(md), /one[\s\S]*two[\s\S]*bar X/);
 });
 
 test("resolveSources reports missing ids", () => {
-  const index = { files: [{ id: "ci/lecture-4", course: "CI", title: "Lecture 4", sections: [] }] };
-  const r = L.resolveSources([{ file: "ci/lecture-4", from: 15, to: 15 }, { file: "ci/gone" }], index);
+  const index = { files: [{ id: "stats/lecture-3", course: "Stats", title: "Lecture 3", sections: [] }] };
+  const r = L.resolveSources([{ file: "stats/lecture-3", from: 15, to: 15 }, { file: "stats/gone" }], index);
   assert.equal(r.found.length, 1);
-  assert.equal(r.found[0].title, "Lecture 4");
-  assert.deepEqual(r.missing, ["ci/gone"]);
+  assert.equal(r.found[0].title, "Lecture 3");
+  assert.deepEqual(r.missing, ["stats/gone"]);
 });
 
 test("courseIndexText lists only that course's files with slide titles", () => {
   const index = { files: [
-    { id: "ci/lecture-4", course: "CI", title: "Lecture 4", sections: [{ n: 14, title: "Recap" }, { n: 15, title: "Balancing scores" }] },
-    { id: "macro/preliminaries", course: "Macro", title: "Preliminaries", sections: [{ n: 1, title: "Intro" }] },
+    { id: "stats/lecture-3", course: "Stats", title: "Lecture 3", sections: [{ n: 14, title: "Recap" }, { n: 15, title: "Law of large numbers" }] },
+    { id: "calculus/review", course: "Calculus", title: "Review", sections: [{ n: 1, title: "Intro" }] },
   ] };
-  const t = L.courseIndexText(index, "CI");
-  assert.match(t, /ci\/lecture-4 — Lecture 4: 14 Recap; 15 Balancing scores/);
-  assert.doesNotMatch(t, /macro/);
-  assert.match(L.courseIndexText(index, "Studying", [{ file: "macro/preliminaries" }]), /macro\/preliminaries/);
+  const t = L.courseIndexText(index, "Stats");
+  assert.match(t, /stats\/lecture-3 — Lecture 3: 14 Recap; 15 Law of large numbers/);
+  assert.doesNotMatch(t, /calculus/);
+  assert.match(L.courseIndexText(index, "Studying", [{ file: "calculus/review" }]), /calculus\/review/);
 });
 
 test("buildInput starts and ends on user and keeps rules under the limit", () => {
   const turns = Array.from({ length: 400 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "x".repeat(2000) + i }));
-  const input = L.buildInput({ concept: { title: "Leibniz rule", course: "Macro", note: "" },
-    sourceTexts: [{ label: "macro/preliminaries", text: "SRC" }], indexText: "IDX",
+  const input = L.buildInput({ concept: { title: "Chain rule", course: "Calculus", note: "" },
+    sourceTexts: [{ label: "calculus/review", text: "SRC" }], indexText: "IDX",
     explanation: "EXPL", turns, question: "why?", maxBytes: 240000 });
   assert.equal(input[0].role, "user");
   assert.equal(input.at(-1).role, "user");
@@ -55,10 +55,10 @@ test("buildInput starts and ends on user and keeps rules under the limit", () =>
 });
 
 test("buildInput without explanation or turns is one instruction turn plus the question", () => {
-  const input = L.buildInput({ concept: { title: "Atoms", course: "Macro", note: "mass points" },
+  const input = L.buildInput({ concept: { title: "Convex set", course: "Calculus", note: "contains every segment" },
     sourceTexts: [], indexText: "", explanation: null, turns: [], question: "Explain this concept." });
   assert.deepEqual(input.map(t => t.role), ["user", "user"]);
-  assert.ok(input[0].content.includes("Atoms") && input[0].content.includes("mass points"));
+  assert.ok(input[0].content.includes("Convex set") && input[0].content.includes("contains every segment"));
 });
 
 test("buildInput adds the concise rule only when asked", () => {
@@ -81,12 +81,12 @@ test("restoreMath escapes HTML characters inside math", () => {
 });
 
 test("buildInput cuts oversized attached material instead of exceeding the limit", () => {
-  const input = L.buildInput({ concept: { title: "T", course: "CI", note: "" },
-    sourceTexts: [{ label: "ci/a", text: "s".repeat(200000) }, { label: "ci/b", text: "t".repeat(200000) }],
+  const input = L.buildInput({ concept: { title: "T", course: "Stats", note: "" },
+    sourceTexts: [{ label: "stats/a", text: "s".repeat(200000) }, { label: "stats/b", text: "t".repeat(200000) }],
     indexText: "IDX", explanation: null, turns: [], question: "q", maxBytes: 240000 });
   assert.ok(new TextEncoder().encode(input.map(t => t.content).join("")).length <= 240000);
   assert.ok(input[0].content.includes(L.RULES) && input[0].content.includes("[material cut to fit]"));
-  assert.ok(input[0].content.includes("ci/a") && input[0].content.includes("ci/b"));
+  assert.ok(input[0].content.includes("stats/a") && input[0].content.includes("stats/b"));
 });
 
 // ---- final-review fixes ----
@@ -218,8 +218,8 @@ test("exportAll holds every document and every uploaded PDF", async () => {
 });
 
 test("readerUrl can lead back to another page", () => {
-  assert.match(L.readerUrl("ci/lecture-4", "Lecture 4", 22, "next.html"), /&back=next\.html$/);
-  assert.match(L.readerUrl("ci/lecture-4", "Lecture 4"), /&back=index\.html$/);
+  assert.match(L.readerUrl("stats/lecture-3", "Lecture 3", 22, "next.html"), /&back=next\.html$/);
+  assert.match(L.readerUrl("stats/lecture-3", "Lecture 3"), /&back=index\.html$/);
 });
 
 // the seed of the app's UI tests: Growth (c1, c2), Micro (c3, c4)
