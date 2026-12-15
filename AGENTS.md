@@ -229,3 +229,9 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   `dragstart` in the simulator (tried 1.2 s and 2.5 s, slow), so the UI tests drive drags with synthetic
   `DragEvent`s (`T.drag`); WebKit honours `dataTransfer` in the `DragEvent` constructor. Not checked: autoscroll of
   the sidebar during a long drag on the device.
+- 2026-12-15. Task 5 Step 7: the probe (`Probe.swift` and every `// PROBE` line) is out; `materials.refresh(from:)` is
+  called directly again. Its log was read and written up above. Tests after the removal: CarrelCore, the Node tests and
+  the iPad simulator's UI tests pass; two of the 12 UI tests (`testExplainStreamsAndKeeps`, "no keyboard focus", and
+  `testLibraryAndBack`) failed once in a full run that shared the Mac with a second Xcode build and passed alone, so
+  run the UI tests with nothing else building.
+

@@ -38,7 +38,6 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    Self.probeStart = Date(); Self.probe("launch")   // PROBE
     view.backgroundColor = .systemBackground
     let config = WKWebViewConfiguration(), page = config.userContentController
     config.setURLSchemeHandler(self, forURLScheme: "carrel")
@@ -135,7 +134,7 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
         try? fm.createDirectory(at: folder.appendingPathComponent("Carrel/db"), withIntermediateDirectories: true)
       }
       let changed = store.sync()
-      let fresh = folder.map { Self.probeRefresh(materials, from: $0) } ?? false   // PROBE: was materials.refresh(from: $0)
+      let fresh = folder.map { materials.refresh(from: $0) } ?? false
       DispatchQueue.main.async {
         guard let self, let web = self.web, web.url != nil else { return }
         if fresh, !self.asks.isEmpty { self.reloadLater = true } else if fresh { web.reload() } else if !changed.isEmpty {

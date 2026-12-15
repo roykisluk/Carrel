@@ -32,7 +32,6 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
       asks[b["id"] as? String ?? ""]?.cancel()
       reply(nil, nil)
     case "list": docs { try store.list(path).mapValues { String(decoding: $0, as: UTF8.self) } }
-      if path == "concepts" { queue.async { DispatchQueue.main.async { Self.probeSnapshot() } } }   // PROBE: after the reply above
     case "set": docs { try store.set(path, json); return nil }
     case "update": docs { try store.update(path, json); return nil }
     case "delete": docs { try store.delete(path); return nil }
