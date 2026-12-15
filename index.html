@@ -153,6 +153,7 @@ html, body { margin: 0; }
 .home { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
 .main { display: flex; flex-direction: column; }
 .shell:not(.narrow) .main { max-width: 78rem; }
+.shell:not(.narrow) .main:has(.tq-cols > .tq-empty) { max-width: 44rem; }   /* wide only while two columns show */
 .shell.doc-open .main { max-width: none; padding: 0; --padl: 0px; --padr: 0px; }
 .bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; min-height: 52px; background: var(--bg);
   border-bottom: 1px solid var(--line); margin-inline: calc(-1 * var(--padl)) calc(-1 * var(--padr));
@@ -185,9 +186,9 @@ details.course > summary { padding: 4px 2px 6px; }
 .root > .btn { align-self: flex-start; }
 .start { display: flex; flex-wrap: wrap; gap: 8px; }
 /* the bar's controls for the item: the status and the ⋯ menu */
-.got::before { content: "○ "; }
-.got[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
-.got[aria-pressed="true"]::before { content: "✓ "; }
+.btn.got::before { content: "○ "; }
+.btn.got[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.btn.got[aria-pressed="true"]::before { content: "✓ "; }
 .btn.more { font-size: 20px; line-height: 1; min-width: 44px; }
 .menu .btn { width: 100%; min-height: 44px; text-align: left; color: var(--ink); }
 .menu .btn.danger { color: var(--danger); }

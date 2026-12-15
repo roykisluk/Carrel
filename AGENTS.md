@@ -272,3 +272,14 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   keyboard focus" on the `js` field. Root cause: the field was tapped while the simulator was still rotating. Fix: wait
   2 s after setting `XCUIDevice.shared.orientation`. The test also checks the list's scroll place survives an item
   (a padded list scrolled to 400) and that nothing is wider than the window in either orientation.
+- 2026-12-15. Symptom: in the list, every "Got it" row showed "○ " before its title. Root cause: the bar's status
+  button rules (`.got::before`, `.got[aria-pressed="true"]`) also matched a list row, which carries the class `got`
+  (`updateRow`). Fix: the three rules are scoped to `.btn.got`; `testRestartKeepsOpenItemAndStatus` checks the row's
+  `::before` is `none` and the bar button's holds "✓" (both checks failed on the page before the fix).
+- 2026-12-15. Symptom: at 1000 px and wider, an item with no branch open showed its explanation about 150 characters
+  a line (1170 pt in the landscape simulator). Root cause: `.shell:not(.narrow) .main` is 78rem for the side-by-side
+  chat, and once the empty "Pick a branch" column was hidden the one column left took all of it. Fix:
+  `.main:has(.tq-cols > .tq-empty)` is 44rem, so the page is wide only while two columns show (no chat at all and a
+  chat with no branch in focus both draw `.tq-empty`). `testOneScreenAtATime` checks the explanation is at most 704
+  pt in landscape, then asks "Simpler" (the page focuses the new branch) and checks the page widens past 704 pt.
+  Trap: a project generated while `Probe.swift` existed still lists it; run xcodegen before building.

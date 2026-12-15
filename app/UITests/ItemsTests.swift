@@ -75,6 +75,9 @@ final class ItemsTests: XCTestCase {
     js("T.text('.crow.on .t')") { $0 == "Steady state" }
     js(#"T.click('#bar button[data-s="got"]')"#) { $0 == "ok" }
     js(#"document.querySelector('.crow[data-id="c2"] .pill').dataset.s"#) { $0 == "got" }
+    // the bar button's ○ and ✓ are not drawn on the list's row, which carries the class "got" too
+    js(#"getComputedStyle(document.querySelector('.crow[data-id="c2"]'), '::before').content"#) { $0 == "none" }
+    js(#"getComputedStyle(document.querySelector('#bar .got'), '::before').content"#) { $0.contains("✓") }
     sleep(3)   // a precaution: it also passed once with no wait
     app.terminate()
     launch(["-keep"])
@@ -129,11 +132,21 @@ final class ItemsTests: XCTestCase {
       XCTAssertLessThan(top, 70)
       // nothing wider than the window, and the bar's right end inside it
       XCTAssertEqual(js("document.documentElement.scrollWidth <= innerWidth && document.getElementById('barItem').getBoundingClientRect().right <= innerWidth"), "true")
-      if narrow == "false" {   // side by side with no branch open: no empty box, the explanation the column's full width
+      // side by side with no branch open: no empty box, the explanation the column's full width, the column 44rem
+      let proseWidth = "Math.round(document.querySelector('#view [data-tq-root] .prose').getBoundingClientRect().width)"
+      if narrow == "false" {
         XCTAssertEqual(js("document.querySelectorAll('#view .tq-empty').length + ' ' + getComputedStyle(document.querySelector('#view .tq-empty')).display"), "1 none")
         XCTAssertEqual(js("Math.round(document.querySelector('#view [data-tq-root]').getBoundingClientRect().width / document.querySelector('#view .concept').getBoundingClientRect().width * 10)"), "10")
+        XCTAssertLessThanOrEqual(Int(js(proseWidth)) ?? 9999, 704)
       }
       shot("item \(narrow == "true" ? "upright" : "landscape")")
+      if narrow == "false" {   // a branch in focus: two columns, the page wider than 44rem
+        js("app.dataset.claude") { $0 == "on" }
+        click("Simpler", root: true)
+        js("document.querySelectorAll('#view .tq-empty').length") { $0 == "0" }
+        XCTAssertGreaterThan(Int(js("Math.round(document.querySelector('#view .concept').getBoundingClientRect().width)")) ?? 0, 704)
+        shot("branch landscape")
+      }
       js("T.click('#back')") { $0 == "ok" }
       XCTAssertEqual(js("app.dataset.screen"), "list")
       XCTAssertEqual(js("T.text('.crow.on .t')"), "Discount rate")
