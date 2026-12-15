@@ -28,6 +28,20 @@ final class MaterialsTests: XCTestCase {
     XCTAssertFalse(m.refresh(from: f))
   }
 
+  /// A lecture iCloud has not brought down is left for the next round and counted; the rest is copied.
+  func testNotDownloadedLeftForNextRound() throws {
+    let f = try folder(), m = Materials(local: tempDir())
+    let saved = awaitingDownload
+    defer { awaitingDownload = saved }
+    awaitingDownload = { $0.lastPathComponent == "lec01.md" }
+    let r = m.report(from: f)
+    XCTAssertTrue(r.copied); XCTAssertEqual(r.waiting, 1)
+    XCTAssertNil(m.url("econ1/lec01.md")); XCTAssertNotNil(m.url("index.json"))
+    awaitingDownload = { _ in false }
+    XCTAssertEqual(m.report(from: f).waiting, 0)
+    XCTAssertNotNil(m.url("econ1/lec01.md"))
+  }
+
   func testCopiesChanged() throws {
     let f = try folder(), m = Materials(local: tempDir())
     XCTAssertTrue(m.refresh(from: f))

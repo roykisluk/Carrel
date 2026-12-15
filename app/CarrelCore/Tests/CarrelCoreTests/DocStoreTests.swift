@@ -159,4 +159,23 @@ final class DocStoreTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: shared.appendingPathComponent("concepts/c9.json").path))
     XCTAssertEqual(Set(try s.list("concepts").keys), ["c8", "c9"])
   }
+
+  /// iPadOS lists a file iCloud has not brought down under its real name; reading it waits for the download. Such a
+  /// file is left for the next round and counted, and the others still sync.
+  func testNotDownloadedLeftForNextRound() throws {
+    let a = DocStore(local: tempDir(), shared: tempDir()), shared = a.shared!
+    let b = DocStore(local: tempDir(), shared: shared)
+    try a.set("concepts/slow", json(#"{"v": 1}"#), at: t(0))
+    try a.set("concepts/fast", json(#"{"v": 2}"#), at: t(0))
+    let saved = awaitingDownload
+    defer { awaitingDownload = saved }
+    awaitingDownload = { $0.lastPathComponent == "slow.json" }
+    XCTAssertEqual(b.sync(), ["concepts"])
+    XCTAssertEqual(b.waiting, 1)
+    XCTAssertEqual(Set(try b.list("concepts").keys), ["fast"])
+    awaitingDownload = { _ in false }
+    b.sync()
+    XCTAssertEqual(b.waiting, 0)
+    XCTAssertEqual(Set(try b.list("concepts").keys), ["fast", "slow"])
+  }
 }

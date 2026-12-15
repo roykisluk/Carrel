@@ -234,4 +234,15 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   the iPad simulator's UI tests pass; two of the 12 UI tests (`testExplainStreamsAndKeeps`, "no keyboard focus", and
   `testLibraryAndBack`) failed once in a full run that shared the Mac with a second Xcode build and passed alone, so
   run the UI tests with nothing else building.
+- 2026-12-15. Symptom: the list waited behind iCloud (one undownloaded file stalled it 35 min). Root cause: the page's
+  database calls and the sync shared one serial queue, and `DocStore.sync` held the store's lock across every coordinated
+  read of the shared folder, so even `list` (this device's copy only) waited. Fix: the sync has its own queue
+  (`syncQueue`); `DocStore.sync` takes the lock only around this device's copy (reads the shared file first, then locks,
+  re-reads the local one, compares, writes; the shared write is outside it); a shared file whose
+  `ubiquitousItemDownloadingStatus` is not `current` (a placeholder or a real name iPadOS 27 lists before the download)
+  is skipped, asked to download, and counted (`DocStore.waiting`, `Materials.report(from:).waiting`); the controller
+  looks again after 30 s, up to 20 times. `awaitingDownload` is a variable so tests can name the files still in the
+  cloud. Not checked on the device. Left: a file that stays "not current" for good (offline) is retried 20 times, then
+  at the next foreground. Trap: rsync of the repo into the scratchpad brings the old `Carrel.xcodeproj` along; run
+  `xcodegen -s app/project.yml` in the copy.
 

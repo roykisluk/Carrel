@@ -14,7 +14,8 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
   var materials: Materials
   /// The shared folder (Margin's chats folder): the store syncs through it, material and PDFs come from it.
   var folder: URL?
-  let queue = DispatchQueue(label: "carrel.docs")   // every DocStore call, in order, off the main thread
+  let queue = DispatchQueue(label: "carrel.docs")   // every DocStore call the page makes, in order, off the main thread
+  let syncQueue = DispatchQueue(label: "carrel.sync")   // the sync with the shared folder: never holds the page's calls back
   var testing = false                               // `-items`: made-up folders, never the real ones
   var asks: [String: Task<Void, Never>] = [:]       // the answers streaming now, by the page's id
   var reloadLater = false                           // new material came while an answer streamed
@@ -126,16 +127,18 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
 
   /// Merges the two copies of the items and brings course material over, off the main thread; then tells the page
   /// what changed, or reloads it if the material did (once no answer streams: `askEnded`). At launch, on coming to the front, and when the folder changes.
-  func sync() {
+  func sync(retry: Int = 0) {
     let store = store, materials = materials, folder = folder
-    queue.async { [weak self] in
+    syncQueue.async { [weak self] in
       let fm = FileManager.default
       if let folder, fm.fileExists(atPath: folder.path) {   // a picked folder that is there gets its Carrel/db
         try? fm.createDirectory(at: folder.appendingPathComponent("Carrel/db"), withIntermediateDirectories: true)
       }
       let changed = store.sync()
-      let fresh = folder.map { materials.refresh(from: $0) } ?? false
+      let report = folder.map { materials.report(from: $0) } ?? (copied: false, waiting: 0), fresh = report.copied
+      let waiting = store.waiting + report.waiting   // files iCloud has not brought down yet: look again in 30 s
       DispatchQueue.main.async {
+        if waiting > 0, retry < 20 { DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.sync(retry: retry + 1) } }
         guard let self, let web = self.web, web.url != nil else { return }
         if fresh, !self.asks.isEmpty { self.reloadLater = true } else if fresh { web.reload() } else if !changed.isEmpty {
           web.callAsyncJavaScript("CarrelApp._changed(list)", arguments: ["list": Array(changed)], in: nil, in: .page)

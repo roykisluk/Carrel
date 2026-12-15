@@ -13,6 +13,16 @@ func placeholder(_ name: String) -> String? {
   name.hasPrefix(".") && name.hasSuffix(".icloud") ? String(name.dropFirst().dropLast(7)) : nil
 }
 
+/// True for a file iCloud has not brought down in its latest version; it is asked to, and the caller skips the file this
+/// round (a coordinated read of it would wait for the download, however long that takes). False for any other file.
+/// A variable, so a test can say which files are still in the cloud.
+nonisolated(unsafe) var awaitingDownload: (URL) -> Bool = { url in
+  guard let status = (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus,
+        status != .current else { return false }
+  try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+  return true
+}
+
 /// ChatStore's helper (MarginCore): a coordinated read or write, done directly when coordination is refused.
 func coordinate(_ url: URL, writing: Bool, _ body: (URL) -> Void) {
   var err: NSError?
@@ -28,7 +38,9 @@ func coordinate(_ url: URL, writing: Bool, _ body: (URL) -> Void) {
 public final class DocStore {
   let local: URL
   public let shared: URL?
-  let lock = NSLock()   // every read-compare-write, so a save during a sync on another thread is not lost
+  let lock = NSLock()   // every read-compare-write of this device's copy, so a save during a sync on another thread is not lost
+  /// How many documents the last `sync` left for next time because iCloud had not brought them down yet.
+  public private(set) var waiting = 0
   public init(local: URL, shared: URL?) { self.local = local; self.shared = shared }
 
   /// id -> the document; deleted ones left out. Reads this device's copy only: `sync` brings the other one in.
@@ -74,35 +86,43 @@ public final class DocStore {
   }
 
   /// Copies each document's later copy over the other side's (or to the side that lacks it); a tie moves nothing.
-  /// Returns the collections whose files here changed.
+  /// Returns the collections whose files here changed. A document iCloud has not brought down is left for the next
+  /// round (`waiting`). The lock is held only while this device's copy is read and written, never while the shared
+  /// folder is, so `list` and `set` do not wait for iCloud.
   @discardableResult public func sync() -> Set<String> {
     guard let shared = sharedReady else { return [] }
-    lock.lock(); defer { lock.unlock() }
     let fm = FileManager.default
-    var paths = Set<String>(), waiting = Set<String>()
+    var paths = Set<String>(), left = Set<String>()
     for root in [local, shared] {
       for p in fm.subpaths(atPath: root.path) ?? [] {
         if let real = placeholder((p as NSString).lastPathComponent) {
           let rel = ((p as NSString).deletingLastPathComponent as NSString).appendingPathComponent(real)
           try? fm.startDownloadingUbiquitousItem(at: root.appendingPathComponent(rel))
-          waiting.insert(rel)   // skipped this round, so the older copy here is not written beside it
+          left.insert(rel)   // skipped this round, so the older copy here is not written beside it
         } else if p.hasSuffix(".json"), let parts = cleanParts(String(p.dropLast(5))), parts.count % 2 == 0 {
-          paths.insert(p)
+          if root == shared && awaitingDownload(root.appendingPathComponent(p)) { left.insert(p) } else { paths.insert(p) }
         }
       }
     }
     var changed = Set<String>()
-    for p in paths.subtracting(waiting) {
+    for p in paths.subtracting(left) {
       let a = local.appendingPathComponent(p), b = shared.appendingPathComponent(p)
-      let fa = read(a), fb = read(b)
+      let fb = read(b)   // may be slow: no lock
+      var toShared: Data?
+      lock.lock()
+      let fa = read(a)
       // a file that does not parse is skipped and left
-      if (fa == nil && fm.fileExists(atPath: a.path)) || (fb == nil && fm.fileExists(atPath: b.path)) { continue }
-      if let fa, fb.map({ fa.ms > $0.ms }) ?? true {
-        try? store(fa.bytes, b)
-      } else if let fb, fa.map({ fb.ms > $0.ms }) ?? true, (try? store(fb.bytes, a)) != nil {
-        changed.insert((p as NSString).deletingLastPathComponent)
+      if !((fa == nil && fm.fileExists(atPath: a.path)) || (fb == nil && fm.fileExists(atPath: b.path))) {
+        if let fa, fb.map({ fa.ms > $0.ms }) ?? true {
+          toShared = fa.bytes
+        } else if let fb, fa.map({ fb.ms > $0.ms }) ?? true, (try? store(fb.bytes, a)) != nil {
+          changed.insert((p as NSString).deletingLastPathComponent)
+        }
       }
+      lock.unlock()
+      if let toShared { try? store(toShared, b) }
     }
+    waiting = left.count
     return changed
   }
 
