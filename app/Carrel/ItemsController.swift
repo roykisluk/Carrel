@@ -232,6 +232,26 @@ extension ItemsController: UITextFieldDelegate {
       open: (i) => T.click("#list .crow", i),
       text: (s) => { const e = document.querySelector(s); return e ? e.textContent : null; },
       click: (s, i = 0) => { const e = document.querySelectorAll(s)[i]; if (!e) return "none"; e.click(); return "ok"; },
+      // the saved items, id:section:order, in order
+      saved: () => claude.use("db").then((db) => db.collection("concepts").get()).then((r) => r.docs.map((d) => [d.id, d.data()])
+        .sort((a, b) => a[1].order - b[1].order).map(([id, d]) => id + ":" + d.course + ":" + d.order).join("|")),
+      rect: (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(","); },
+      // the drop indicators now on the page: id or section, then the class
+      marks: () => [...document.querySelectorAll(".drop, .drop-before, .drop-after")]
+        .map((e) => (e.dataset.id || e.dataset.course) + "." + e.className.match(/drop[-a-z]*/)[0]).join(","),
+      // A drag made of synthetic events, from s to the point f of the way down t (outside t when f < 0 or f > 1):
+      // dragstart, dragover, drop (unless drop is false or the dragover was refused), dragend. Gives the indicator
+      // the dragover showed and what is left on the page after dragend.
+      drag: (s, t, f = 0.5, drop = true) => {
+        const a = document.querySelector(s), b = document.querySelector(t); if (!a || !b) return "none";
+        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * f, dt = new DataTransfer();
+        const fire = (el, type) => { const e = new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }); el.dispatchEvent(e); return e; };
+        fire(a, "dragstart");
+        const at = document.elementFromPoint(x, y) || b, ok = fire(at, "dragover").defaultPrevented, shown = T.marks();
+        if (ok && drop) fire(at, "drop");
+        fire(a, "dragend");
+        return (shown || "-") + (ok ? "" : " refused") + " left:" + (T.marks() || "-");
+      },
     };
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
     let field = UITextField(frame: CGRect(x: view.bounds.width - 400, y: 40, width: 380, height: 30))   // top right: no keyboard over it, the page's bar uncovered

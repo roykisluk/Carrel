@@ -221,3 +221,53 @@ test("readerUrl can lead back to another page", () => {
   assert.match(L.readerUrl("ci/lecture-4", "Lecture 4", 22, "next.html"), /&back=next\.html$/);
   assert.match(L.readerUrl("ci/lecture-4", "Lecture 4"), /&back=index\.html$/);
 });
+
+// the seed of the app's UI tests: Growth (c1, c2), Micro (c3, c4)
+const seed = () => [["c1", "Growth"], ["c2", "Growth"], ["c3", "Micro"], ["c4", "Micro"]].map(([id, course], i) => ({ id, course, order: i + 1 }));
+// applies reorder's saves and gives the list as it then shows: id:section, in order
+const after = (items, m) => {
+  const byId = new Map(items.map((c) => [c.id, { ...c }]));
+  for (const { id, patch } of L.reorder(items, m)) Object.assign(byId.get(id), patch);
+  const out = [...byId.values()].sort((a, b) => a.order - b.order);
+  assert.deepEqual(out.map((c) => c.order), out.map((_, i) => i + 1), "orders are 1..N");
+  return out.map((c) => c.id + ":" + c.course).join(" ");
+};
+
+test("reorder: an item before another, within and across sections", () => {
+  assert.equal(after(seed(), { concept: "c2", to: "Growth", before: "c1" }), "c2:Growth c1:Growth c3:Micro c4:Micro");
+  assert.equal(after(seed(), { concept: "c1", to: "Micro", before: "c4" }), "c2:Growth c3:Micro c1:Micro c4:Micro");
+});
+
+test("reorder: an item to the end of a section and of the list; the sections keep their order", () => {
+  assert.equal(after(seed(), { concept: "c1", to: "Micro" }), "c2:Growth c3:Micro c4:Micro c1:Micro");
+  assert.equal(after(seed(), { concept: "c4", to: "Growth" }), "c1:Growth c2:Growth c4:Growth c3:Micro");
+  assert.equal(after(seed(), { concept: "c1", to: "Growth" }), "c2:Growth c1:Growth c3:Micro c4:Micro");
+});
+
+test("reorder: the last item of a section moved out leaves the section; moved to its own end, nothing changes", () => {
+  const two = [{ id: "a", course: "X", order: 1 }, { id: "b", course: "Y", order: 2 }];
+  assert.equal(after(two, { concept: "a", to: "Y" }), "b:Y a:Y");
+  assert.deepEqual(L.reorder(two, { concept: "a", to: "X" }), []);
+});
+
+test("reorder: a section before or after another, to the first and the last place", () => {
+  assert.equal(after(seed(), { section: "Micro", to: "Growth", after: false }), "c3:Micro c4:Micro c1:Growth c2:Growth");
+  assert.equal(after(seed(), { section: "Growth", to: "Micro", after: true }), "c3:Micro c4:Micro c1:Growth c2:Growth");
+  assert.deepEqual(L.reorder(seed(), { section: "Growth", to: "Micro", after: false }), []);   // already there
+});
+
+test("reorder: a drop on itself or on nothing saves nothing", () => {
+  assert.deepEqual(L.reorder(seed(), { concept: "c1", to: "Growth", before: "c1" }), []);
+  assert.equal(L.reorder(seed(), { concept: "c2", to: "Growth", before: "c1" }).length, 2);
+  assert.deepEqual(L.reorder(seed(), { section: "Micro", to: "Micro" }), []);
+  assert.deepEqual(L.reorder(seed(), { concept: "zz", to: "Micro" }), []);
+  assert.deepEqual(L.reorder(seed(), { concept: "c1", to: "Nowhere" }), []);
+  assert.deepEqual(L.reorder(seed(), { concept: "c1", to: "Micro", before: "c2" }), []);   // c2 is not in Micro
+});
+
+test("reorder: tied or far-apart orders (imported, or new items stamped with the time) come out 1..N", () => {
+  const items = [{ id: "a", course: "X", order: 0 }, { id: "b", course: "X", order: 0 }, { id: "n", course: "X", order: 1765800000000 }];
+  assert.equal(after(items, { concept: "n", to: "X", before: "a" }), "n:X a:X b:X");
+  const r = L.reorder(items, { concept: "n", to: "X", before: "a" });
+  assert.deepEqual(r.find((x) => x.id === "n").patch, { order: 1 });
+});

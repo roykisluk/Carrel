@@ -205,6 +205,38 @@
     return [Math.min(...ys.map((r) => r[0])), Math.max(...ys.map((r) => r[1]))];
   }
 
+  // Drag to reorder the item list. sorted: the items ({id, course, order}) as the list shows them; sections come in the
+  // order of their first items. m: {concept: id, to: section, before: id, or none for the section's end}, or
+  // {section, to: section, after: true to land below it}. Gives the saves that make it so, [{id, patch}]: every order
+  // renumbered 1..N in the new sequence, so no two items tie and an item moved into a section never pulls that section
+  // up; only what changed.
+  function reorder(sorted, m) {
+    const ks = [...new Set(sorted.map((c) => c.course))];
+    if (!ks.includes(m.to)) return [];
+    let seq;
+    if (m.section !== undefined) {
+      if (m.section === m.to || !ks.includes(m.section)) return [];
+      const rest = ks.filter((k) => k !== m.section);
+      rest.splice(rest.indexOf(m.to) + (m.after ? 1 : 0), 0, m.section);
+      seq = rest.flatMap((k) => sorted.filter((c) => c.course === k));
+    } else {
+      const c = sorted.find((x) => x.id === m.concept);
+      if (!c || c.id === m.before) return [];
+      seq = ks.flatMap((k) => sorted.filter((x) => x.course === k && x !== c).concat(k === m.to && !m.before ? [c] : []));
+      if (m.before) {
+        const i = seq.findIndex((x) => x.id === m.before);
+        if (i < 0 || seq[i].course !== m.to) return [];
+        seq.splice(i, 0, c);
+      }
+    }
+    return seq.flatMap((c, i) => {
+      const patch = {};
+      if (c.order !== i + 1) patch.order = i + 1;
+      if (c.id === m.concept && c.course !== m.to) patch.course = m.to;
+      return Object.keys(patch).length ? [{ id: c.id, patch }] : [];
+    });
+  }
+
   // The address that opens a source's PDF in the reader page (Margin, published as reader.html).
   function readerUrl(file, name, page, back) {
     const q = new URLSearchParams({ file: "materials/" + file + ".pdf", name });
@@ -242,7 +274,7 @@
     return { carrelExport: 1, exportedAt: Date.now(), docs, assets };
   }
 
-  const api = { RULES, CONCISE, readerUrl, exportAll, withReads, niceTicks, plotParam, samplePlot, plotYRange, splitSections, sliceSections, resolveSources, courseIndexText, buildInput, protectMath, restoreMath, mergeTurns, chatStore, capToolResult };
+  const api = { RULES, CONCISE, readerUrl, reorder, exportAll, withReads, niceTicks, plotParam, samplePlot, plotYRange, splitSections, sliceSections, resolveSources, courseIndexText, buildInput, protectMath, restoreMath, mergeTurns, chatStore, capToolResult };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.CatchupLib = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -201,4 +201,60 @@ final class ItemsTests: XCTestCase {
     let r = js("webkit.messageHandlers.carrel.postMessage({op: 'update', path: 'concepts/none', json: '{}'}).then(() => 'resolved', (e) => typeof e + ' ' + (e instanceof Error) + ' ' + e.message)")
     XCTAssertEqual(r, "object true missing")
   }
+
+  // Drag to reorder, through synthetic drag events (`T.drag`): XCUITest's long-press drags on the web view start no
+  // HTML drag in the simulator. Each `T.drag` gives the line shown while dragging, then what is left after the drop.
+  func openSections() {
+    js("document.getElementById('navBtn').click(), document.querySelectorAll('details.course').forEach((d) => d.open = true), 1")
+  }
+
+  /// An item dropped below the last row goes to the end of the list; a section header dropped on the top half of
+  /// another section goes above it; both kept after a restart, with orders 1..4.
+  func testDragToEndAndSectionReorder() {
+    launch()
+    js("T.rows()") { $0.split(separator: "|").count == 4 }
+    openSections()
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c4]', 0.1)"), "c4.drop-before left:-")   // the middle of another section
+    js("T.saved()") { $0 == "c2:Growth:1|c3:Micro:2|c1:Micro:3|c4:Micro:4" }
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c4]', 0.9)"), "c4.drop-after left:-")
+    js("T.saved()") { $0 == "c2:Growth:1|c3:Micro:2|c4:Micro:3|c1:Micro:4" }
+    XCTAssertEqual(js("T.rows()"), "Steady state|Consumer surplus|Price elasticity|Discount rate")
+    XCTAssertEqual(js("T.drag('details.course[data-course=Micro] summary', 'details.course[data-course=Growth]', 0.1)"),
+                   "Growth.drop-before left:-")
+    js("T.saved()") { $0 == "c3:Micro:1|c4:Micro:2|c1:Micro:3|c2:Growth:4" }
+    shot("after drags")
+    sleep(1)
+    app.terminate()
+    launch(["-keep"])
+    js("T.rows()") { $0 == "Consumer surplus|Price elasticity|Discount rate|Steady state" }
+    js("T.saved()") { $0 == "c3:Micro:1|c4:Micro:2|c1:Micro:3|c2:Growth:4" }
+  }
+
+  /// The other drops: before a row in another section, into a folded section (its end), a section to the last place,
+  /// and the ones that change nothing (on itself, outside the list, cancelled), each leaving no line behind.
+  func testDragEdges() {
+    launch()
+    js("T.rows()") { $0.split(separator: "|").count == 4 }
+    openSections()
+    XCTAssertEqual(js("T.drag('.crow[data-id=c4]', '.crow[data-id=c1]', 0.1)"), "c1.drop-before left:-")
+    js("T.saved()") { $0 == "c4:Growth:1|c1:Growth:2|c2:Growth:3|c3:Micro:4" }
+    XCTAssertEqual(js("T.drag('.crow[data-id=c4]', '.crow[data-id=c1]', 0.9)"), "c2.drop-before left:-")   // down within a section
+    js("T.saved()") { $0 == "c1:Growth:1|c4:Growth:2|c2:Growth:3|c3:Micro:4" }
+    XCTAssertEqual(js("T.drag('.crow[data-id=c2]', '.crow[data-id=c1]', 0.1)"), "c1.drop-before left:-")   // up to the top
+    js("T.saved()") { $0 == "c2:Growth:1|c1:Growth:2|c4:Growth:3|c3:Micro:4" }
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c1]', 0.2)"), "c1.drop-before left:-")
+    XCTAssertEqual(js("T.drag('details.course[data-course=Growth] summary', 'details.course[data-course=Growth]', 0.2)"), "- refused left:-")
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '#navBtn', 0.5)"), "- refused left:-")
+    XCTAssertEqual(js("T.drag('.crow[data-id=c1]', '.crow[data-id=c3]', 0.9, false)"), "c3.drop-after left:-")
+    js("T.saved()") { $0 == "c2:Growth:1|c1:Growth:2|c4:Growth:3|c3:Micro:4" }
+    js("document.querySelector('details.course[data-course=Micro]').open = false, 1")
+    XCTAssertEqual(js("T.drag('.crow[data-id=c4]', 'details.course[data-course=Micro] summary')"), "Micro.drop left:-")
+    js("T.saved()") { $0 == "c2:Growth:1|c1:Growth:2|c3:Micro:3|c4:Micro:4" }
+    XCTAssertEqual(js("T.drag('details.course[data-course=Growth] summary', 'details.course[data-course=Micro]', 0.9)"),
+                   "Micro.drop-after left:-")
+    js("T.saved()") { $0 == "c3:Micro:1|c4:Micro:2|c2:Growth:3|c1:Growth:4" }
+    // the room under the last row is the end of the list too
+    XCTAssertEqual(js("T.drag('.crow[data-id=c3]', '#list', 0.99)"), "c1.drop-after left:-")
+    js("T.saved()") { $0 == "c4:Micro:1|c2:Growth:2|c1:Growth:3|c3:Growth:4" }
+  }
 }

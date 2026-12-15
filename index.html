@@ -176,7 +176,7 @@ header.top h1 { font-size: 22px; }
 .nav h3 { margin: 0; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .nav form.fields { grid-template-columns: 1fr; padding: 4px 10px 12px; }
 .nav form.fields label, .nav form.fields label.half, .nav form.fields label.third, .nav form.fields .actions { grid-column: auto; }
-#list { display: flex; flex-direction: column; gap: 10px; }
+#list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }   /* room under the last row to drop at the end */
 details.course > summary { padding: 4px 2px 6px; }
 .course-head h2 { font-size: 12px; }
 .rows { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
@@ -185,7 +185,9 @@ details.course > summary { padding: 4px 2px 6px; }
 .crow:hover { background: var(--accent-soft); }
 .crow.on { border-color: var(--accent); background: var(--accent-soft); }
 .crow .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.crow.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+/* where a dragged item or section will land: a line above or below a row or a section */
+:is(.crow, details.course).drop-before { box-shadow: 0 -3px 0 var(--accent); }
+:is(.crow, details.course).drop-after { box-shadow: 0 3px 0 var(--accent); }
 .crow .pill { padding: 3px 6px; font-size: 10px; }
 .docs { display: flex; flex-direction: column; gap: 2px; }
 .mapbox { display: flex; flex-direction: column; gap: 6px; }
@@ -758,28 +760,46 @@ async function removeConcept(id) {
   } catch (e) { const P = S.panels.get(id); if (P) showMsg(P, "The item could not be deleted.", true); }
 }
 
-// Reorder: every concept's order is renumbered 1..N in the new sequence, sections in their current order, so a
-// concept moved into another section can't pull that section up (reusing its old order value did); only changes are saved.
-function renumber(seq, extra = {}) {
-  seq.forEach((c, i) => { const p = { ...extra[c.id] }; if (c.order !== i + 1) p.order = i + 1; if (Object.keys(p).length) save(c.id, p); });
+// Drag to reorder (the rule is CatchupLib.reorder): a row goes before another row or to the end of a section (below
+// its last row, or into it while it is folded), a section header above or below another section. The line shown
+// while dragging and the drop both come from spot(), so the drop lands where the line is.
+let dragging = null;   // {kind: "concept" or "section", id}: dragover can read a drag's types but not its data
+function spot(e) {
+  if (!dragging || !e.dataTransfer.types.includes("text/x-" + dragging.kind)) return null;
+  const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+  const secs = [...list.querySelectorAll("details.course")];
+  const sec = secs.findLast((s) => s.getBoundingClientRect().top <= e.clientY) || secs[0];   // the gaps between sections too
+  if (!sec) return null;
+  const k = sec.dataset.course;
+  if (dragging.kind === "section") {
+    const after = e.clientY > mid(sec);
+    return dragging.id === k ? null : { el: sec, cls: after ? "drop-after" : "drop-before", m: { section: dragging.id, to: k, after } };
+  }
+  const rows = sec.open ? [...sec.querySelectorAll(".crow")] : [], next = rows.find((r) => e.clientY < mid(r));
+  const m = { concept: dragging.id, to: k, before: next?.dataset.id };
+  return next ? { el: next, cls: "drop-before", m } : rows.length ? { el: rows.at(-1), cls: "drop-after", m } : { el: sec, cls: "drop", m };
 }
-const sectionsInOrder = (all) => [...new Set(all.map((c) => c.course))];
-function moveBefore(id, targetId) {
-  const m = S.concepts.get(id), t = S.concepts.get(targetId);
-  if (!m || !t || id === targetId) return;
-  const all = [...S.concepts.values()].sort(byOrder);
-  const seq = sectionsInOrder(all).flatMap((k) => all.filter((x) => x.course === k && x !== m));
-  seq.splice(seq.indexOf(t), 0, m);
-  renumber(seq, m.course !== t.course ? { [m.id]: { course: t.course } } : {});
+function mark(s) {
+  for (const el of list.querySelectorAll(".drop, .drop-before, .drop-after")) el.classList.remove("drop", "drop-before", "drop-after");
+  if (s) s.el.classList.add(s.cls);
 }
-// Move section k to where section target is.
-function moveSection(k, target) {
-  const all = [...S.concepts.values()].sort(byOrder), courses = sectionsInOrder(all);
-  const i = courses.indexOf(k), j = courses.indexOf(target);
-  if (i < 0 || j < 0 || i === j) return;
-  courses.splice(i, 1); courses.splice(j, 0, k);
-  renumber(courses.flatMap((kk) => all.filter((x) => x.course === kk)));
-}
+list.ondragstart = (e) => {
+  const r = e.target.closest?.(".crow"), head = e.target.closest?.(".course-head");   // a dragged text selection starts on a Text node
+  dragging = r ? { kind: "concept", id: r.dataset.id } : head ? { kind: "section", id: head.parentElement.dataset.course } : null;
+  if (dragging) e.dataTransfer.setData("text/x-" + dragging.kind, dragging.id);
+};
+list.ondragover = (e) => { const s = spot(e); mark(s); if (s) e.preventDefault(); };
+list.ondrop = (e) => {
+  const s = spot(e); mark(null); dragging = null;
+  if (!s) return;
+  e.preventDefault();
+  // shown at once, so a second drag before the saves come back starts from the new order
+  for (const { id, patch } of L.reorder([...S.concepts.values()].sort(byOrder), s.m)) { Object.assign(S.concepts.get(id), patch); save(id, patch); }
+  layout();
+};
+// a drag dropped or cancelled anywhere else leaves no line behind
+document.addEventListener("dragover", (e) => { if (!list.contains(e.target)) mark(null); });
+document.addEventListener("dragend", () => { dragging = null; mark(null); });
 const PENCIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 
 // Rename a section in place: the header turns into a text box; Enter or leaving it saves, Esc cancels.
@@ -922,12 +942,7 @@ function rowOf(c) {
   const r = h("button", "crow"), t = h("span", "t"), pill = h("span", "pill");
   r.type = "button"; r.dataset.id = c.id; r.append(t, pill); r._t = t; r._pill = pill;
   r.onclick = () => openConcept(c.id);
-  // drag a concept onto another one to put it just above (and into its section), or onto a section header
-  r.draggable = true; r.ondragstart = (e) => e.dataTransfer.setData("text/x-concept", c.id);
-  r.ondragend = () => { for (const el of document.querySelectorAll(".drop, .drop-before")) el.classList.remove("drop", "drop-before"); };
-  r.ondragover = (e) => { if (!e.dataTransfer.types.includes("text/x-concept")) return; e.preventDefault(); e.stopPropagation(); r.classList.add("drop-before"); };
-  r.ondragleave = () => r.classList.remove("drop-before");
-  r.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); r.ondragend(); moveBefore(e.dataTransfer.getData("text/x-concept"), c.id); };
+  r.draggable = true;   // the list's handlers move it (spot)
   S.rows.set(c.id, r);
   return r;
 }
@@ -973,15 +988,7 @@ function layout() {
     list.replaceChildren(...courses.map((k) => {
       const sec = h("details", "course"), head = h("summary", "course-head"), rows = h("div", "rows");
       sec.dataset.course = k; sec.open = open.has(k) || (S.cur && S.concepts.get(S.cur).course === k);
-      // drop a concept on a section to move it in; drag a section's header onto another section to take its place
-      const kinds = ["text/x-concept", "text/x-section"];
-      sec.ondragover = (e) => { if (kinds.some((t) => e.dataTransfer.types.includes(t))) { e.preventDefault(); sec.classList.add("drop"); } };
-      sec.ondragleave = (e) => { if (!sec.contains(e.relatedTarget)) sec.classList.remove("drop"); };
-      sec.ondrop = (e) => { e.preventDefault(); sec.classList.remove("drop");
-        const band = e.dataTransfer.getData("text/x-section"); if (band) return moveSection(band, k);
-        const id = e.dataTransfer.getData("text/x-concept");
-        if (S.concepts.get(id) && S.concepts.get(id).course !== k) save(id, { course: k }); };
-      head.draggable = true; head.ondragstart = (e) => e.dataTransfer.setData("text/x-section", k);
+      head.draggable = true;
       const h2 = h("h2", "", k), ren = h("button", "btn quiet icon needs-db"), right = h("span");
       ren.innerHTML = PENCIL; ren.title = "Rename section"; ren.setAttribute("aria-label", "Rename section");
       ren.type = "button"; ren.onclick = (e) => { e.preventDefault(); e.stopPropagation(); renameBand(h2, k); };

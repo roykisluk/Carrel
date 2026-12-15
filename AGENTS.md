@@ -218,3 +218,14 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   not cover "Add an item"; failed: dragging (a section dragged onto another looks as if it would go inside it; an
   item cannot be put at the bottom of the list), and scrolling a PDF jumps now and then and drifts sideways with a
   finger drawn down not quite straight. Both sent to be fixed (the PDF part is Margin's reader).
+- 2026-12-15. Drag to reorder the item list, reported buggy on the iPad. Symptoms: a section header dropped on
+  another section showed a dashed outline ("into") while the code moved it to that place, above or below depending on
+  the drag's direction; an item could not go to the end of a section or of the list; an item dropped on a section
+  header kept its old `order`, so the whole target section could jump up. Root cause: separate row and section
+  handlers, each with its own idea of the target, and the section drop saved `course` without renumbering. Fix:
+  `CatchupLib.reorder` (pure, Node-tested) and one `spot()` in the page that both the line and the drop use (line
+  above/below a row or a section by the finger's height; a folded section keeps the outline and takes the item at its
+  end). Trap: XCUITest's `press(forDuration:thenDragTo:)` on the web view gives a `touchstart` but never a
+  `dragstart` in the simulator (tried 1.2 s and 2.5 s, slow), so the UI tests drive drags with synthetic
+  `DragEvent`s (`T.drag`); WebKit honours `dataTransfer` in the `DragEvent` constructor. Not checked: autoscroll of
+  the sidebar during a long drag on the device.
