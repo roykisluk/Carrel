@@ -129,6 +129,10 @@ final class ItemsTests: XCTestCase {
       XCTAssertLessThan(top, 70)
       // nothing wider than the window, and the bar's right end inside it
       XCTAssertEqual(js("document.documentElement.scrollWidth <= innerWidth && document.getElementById('barItem').getBoundingClientRect().right <= innerWidth"), "true")
+      if narrow == "false" {   // side by side with no branch open: no empty box, the explanation the column's full width
+        XCTAssertEqual(js("document.querySelectorAll('#view .tq-empty').length + ' ' + getComputedStyle(document.querySelector('#view .tq-empty')).display"), "1 none")
+        XCTAssertEqual(js("Math.round(document.querySelector('#view [data-tq-root]').getBoundingClientRect().width / document.querySelector('#view .concept').getBoundingClientRect().width * 10)"), "10")
+      }
       shot("item \(narrow == "true" ? "upright" : "landscape")")
       js("T.click('#back')") { $0 == "ok" }
       XCTAssertEqual(js("app.dataset.screen"), "list")
