@@ -1,7 +1,10 @@
 import UIKit
+import CarrelCore
 
 /// Margin's scene with Carrel's first screen: the items page. The library and the reader are Margin's own.
 final class CarrelScene: SceneDelegate {
+  /// The first code of Carrel's own at launch (the app delegate is Margin's).
+  override init() { Diagnostics.start(); super.init() }
   override func home() -> UIViewController { ItemsController(reader: reader) }
 
   #if DEBUG

@@ -41,6 +41,18 @@
   and its PDF; the web view's saved data cleared), `-keep` (with `-items`: keep all that from the last launch). The
   tests use `-demo -stub -items`. They drive the page by typing JavaScript into the text field `js` (Return evaluates
   it in the page; helpers in `T`) and read `js-out` ("=" and the value, or "!" and the error).
+- **The app's log** (`Diagnostics.swift` in CarrelCore; the other apps hold the same file, change them together): launches
+  (version, build date, system), front and background, each sync's counts, a database call, copy or answer that failed,
+  an error in the page (line and column), crash and hang reports from the system. At most 256 KB, never uploaded, no
+  title, text or file name in it. In the app: "Share the diagnostics log" under the list. From the Mac, run in this
+  repository (iPad unlocked, reachable):
+  ```
+  B=$(sed -n 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' app/Local.xcconfig)
+  xcrun devicectl device copy from --device "$(cat ~/.config/carrel/device)" --domain-type appDataContainer \
+    --domain-identifier "$B" --source "Library/Application Support/Carrel/diagnostics.log" --destination /tmp/carrel.log
+  ```
+  The Mac app writes `~/Library/Application Support/Carrel/diagnostics.log`. A frame `Carrel+0x…` of a crash line:
+  `xcrun atos -arch arm64 -o <Carrel.app.dSYM of that build>/Contents/Resources/DWARF/Carrel -offset 0x…`.
 
 ## Lesson log
 
@@ -285,3 +297,11 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   taps the first crumb (no branch in focus) and checks it is back to 704 pt. `#view` in the selector keeps the rule off
   the in-page PDF view, whose reader is not checked for a side-by-side tree.
   Trap: a project generated while `Probe.swift` existed still lists it; run xcodegen before building.
+- 2026-12-23. The app's log (the person's request: a log in every app, to help fix bugs). Why a file: on iOS
+  `OSLogStore` reads only the running process, so nothing is left after a crash or a relaunch; MetricKit brings the crash
+  and hang reports at the next launch and the log writes them down. The iCloud stall of 2026-12-15 would now show as
+  `synced … waiting=N retry=N` lines, and a failed copy to the shared folder, ignored until now, has its own line. The
+  page's uncaught errors reached nobody; `shim.js` now sends their line and column (never the message, which can quote an
+  item). It starts in `CarrelScene.init`, the first code of Carrel's own: a hang before that, or in Margin's files, is
+  only in MetricKit's report. Checked: Swift and Node tests, and by hand in the iPad simulator (the log, a forced page
+  error, the share sheet). Not run: the UI tests (the Xcode MCP server waited for an approval).

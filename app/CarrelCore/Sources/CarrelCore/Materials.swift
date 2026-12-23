@@ -32,7 +32,7 @@ public struct Materials {
           try fm.copyItem(at: url, to: dest)
           try fm.setAttributes([.modificationDate: date], ofItemAtPath: dest.path)
           copied = true
-        } catch {}
+        } catch { Diagnostics.note("material not copied", error: error) }
       }
     }
     return (copied, waiting)

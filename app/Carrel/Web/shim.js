@@ -8,6 +8,7 @@
 //   {op: "set" | "update", path, json}, {op: "delete", path}             -> nothing
 //   {op: "ask", id, messages: "<JSON text>", explain}                    -> nothing, once the answer has ended
 //   {op: "stop", id}, {op: "openPDF", file, name, page}, {op: "library"} -> nothing
+//   {op: "shareLog"}, {op: "pageError", line, column}                    -> nothing   (the app's log; no text of the error)
 // While an answer streams, the app calls CarrelApp._piece(id, text) with each new piece (only the new text, not
 // all so far). After a sync it calls CarrelApp._changed([<collection path>, …]) with the collections that changed.
 // openPDF: file is the course file's id ("<course>/<name>"), page counts from 1, null leaves the reader's place.
@@ -149,6 +150,7 @@
       app: {
         openPDF: (file, name, page) => call({ op: "openPDF", file, name, page: page ?? null }),
         library: () => call({ op: "library" }),
+        shareLog: () => call({ op: "shareLog" }),
         _piece(id, text) { const f = streams.get(id); if (f) f(text); },
         _changed(list) { changed(list || []); },
       },
@@ -158,5 +160,9 @@
   const api = { make, toolPrompt, toolCall };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   const h = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.carrel;
-  if (h) { const s = make((m) => h.postMessage(m)); root.claude = s.claude; root.CarrelApp = s.app; }
+  if (h) {
+    const s = make((m) => h.postMessage(m)); root.claude = s.claude; root.CarrelApp = s.app;
+    root.addEventListener("error", (e) => h.postMessage({ op: "pageError", line: e.lineno || 0, column: e.colno || 0 }).catch(() => {}));
+    root.addEventListener("unhandledrejection", (e) => h.postMessage({ op: "pageError", line: 0, column: 0 }).catch(() => {}));
+  }
 })(typeof globalThis !== "undefined" ? globalThis : this);

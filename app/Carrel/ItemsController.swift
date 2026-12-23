@@ -69,7 +69,8 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
     [{"trigger": {"url-filter": ".*"}, "action": {"type": "block"}},
      {"trigger": {"url-filter": "^carrel:"}, "action": {"type": "ignore-previous-rules"}}]
     """
-    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "carrel-page", encodedContentRuleList: blockAll) { [weak self] list, _ in
+    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "carrel-page", encodedContentRuleList: blockAll) { [weak self] list, error in
+      if let error { Diagnostics.note("page rules not compiled", error: error) }
       guard let self else { return }
       if let list { web.configuration.userContentController.add(list) }
       let load = { _ = self.web.load(URLRequest(url: URL(string: "carrel://app/index.html")!)) }
@@ -116,7 +117,7 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
       try reader.share(url)
       useFolder()
       sync()
-    } catch { say("Could not use \(url.lastPathComponent)", error.localizedDescription) }
+    } catch { Diagnostics.note("folder not usable", error: error); say("Could not use \(url.lastPathComponent)", error.localizedDescription) }
   }
 
   /// The store made again for the folder picked now (or none).
@@ -132,11 +133,13 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
     syncQueue.async { [weak self] in
       let fm = FileManager.default
       if let folder, fm.fileExists(atPath: folder.path) {   // a picked folder that is there gets its Carrel/db
-        try? fm.createDirectory(at: folder.appendingPathComponent("Carrel/db"), withIntermediateDirectories: true)
-      }
+        do { try fm.createDirectory(at: folder.appendingPathComponent("Carrel/db"), withIntermediateDirectories: true) }
+        catch { Diagnostics.note("shared folder not writable", error: error) }
+      } else { Diagnostics.note("no shared folder to sync with", ["picked": folder == nil ? 0 : 1]) }
       let changed = store.sync()
       let report = folder.map { materials.report(from: $0) } ?? (copied: false, waiting: 0), fresh = report.copied
       let waiting = store.waiting + report.waiting   // files iCloud has not brought down yet: look again in 30 s
+      Diagnostics.note("synced", ["collections": changed.count, "material": fresh ? 1 : 0, "waiting": waiting, "retry": retry])
       DispatchQueue.main.async {
         if waiting > 0, retry < 20 { DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.sync(retry: retry + 1) } }
         guard let self, let web = self.web, web.url != nil else { return }
@@ -145,6 +148,14 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
         }
       }
     }
+  }
+
+  func shareLog() {
+    let share = UIActivityViewController(activityItems: [Diagnostics.file], applicationActivities: nil)
+    share.popoverPresentationController?.sourceView = view
+    share.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+    share.popoverPresentationController?.permittedArrowDirections = []
+    present(share, animated: true)
   }
 
   func say(_ title: String, _ message: String? = nil) {
@@ -163,7 +174,7 @@ final class ItemsController: UIViewController, WKNavigationDelegate, UIDocumentP
     decisionHandler(.cancel)
   }
 
-  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { Diagnostics.note("page process ended, reloading"); w.reload() }
 }
 
 #if DEBUG

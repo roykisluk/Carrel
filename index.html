@@ -246,7 +246,7 @@ details.course.shelf { margin-top: 8px; }
 
     <div id="list"></div>
     <div class="docs" id="docs"></div>
-    <div><button class="btn quiet needs-db" id="export" type="button">Export everything</button></div>
+    <div><button class="btn quiet needs-db" id="export" type="button">Export everything</button><button class="btn quiet" id="share-log" type="button" hidden>Share the diagnostics log</button></div>
   </section>
 
   <main class="main" id="main">
@@ -281,7 +281,8 @@ window.MathJax = {
 const L = window.CatchupLib;
 const APP = window.CarrelApp || null;   // inside the Carrel app (app/Carrel/Web/shim.js); null on claude.ai
 const app = document.getElementById("app"), list = document.getElementById("list"), view = document.getElementById("view"), docview = document.getElementById("docview");
-if (APP) { app.dataset.host = "app"; const lib = document.getElementById("lib"); lib.hidden = false; lib.onclick = () => APP.library(); }
+if (APP) { app.dataset.host = "app"; const lib = document.getElementById("lib"); lib.hidden = false; lib.onclick = () => APP.library();
+  const log = document.getElementById("share-log"); log.hidden = false; log.onclick = () => APP.shareLog(); }
 const STATUS = { new: "New", got: "Got it" };   // a stored "shaky" reads as New
 const QUICK = {
   "Simpler": "Explain this more simply, intuition first.",

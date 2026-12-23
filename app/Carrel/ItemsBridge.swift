@@ -11,10 +11,13 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
     guard let b = m.body as? [String: Any], let op = b["op"] as? String else { return reply(nil, "failed") }
     let path = b["path"] as? String ?? "", json = Data((b["json"] as? String ?? "").utf8), store = store
     /// A database call, in order on `queue`; the answer goes back on the main thread.
-    func docs(_ work: @escaping () throws -> Any?) {
+    func docs(_ failed: StaticString, _ work: @escaping () throws -> Any?) {
       queue.async {
         var r: Any?, code: String?
-        do { r = try work() } catch { code = error as? DocError == .missing ? "missing" : "failed" }
+        do { r = try work() } catch {
+          code = error as? DocError == .missing ? "missing" : "failed"
+          Diagnostics.note(failed, error: error)
+        }
         DispatchQueue.main.async {
           reply(r, code)
           if op != "list" { self.awaitingSave = false; self.reloadIfDue() }   // the page's save of the answer
@@ -31,15 +34,19 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
     case "stop":
       asks[b["id"] as? String ?? ""]?.cancel()
       reply(nil, nil)
-    case "list": docs { try store.list(path).mapValues { String(decoding: $0, as: UTF8.self) } }
-    case "set": docs { try store.set(path, json); return nil }
-    case "update": docs { try store.update(path, json); return nil }
-    case "delete": docs { try store.delete(path); return nil }
+    case "list": docs("list failed") { try store.list(path).mapValues { String(decoding: $0, as: UTF8.self) } }
+    case "set": docs("set failed") { try store.set(path, json); return nil }
+    case "update": docs("update failed") { try store.update(path, json); return nil }
+    case "delete": docs("delete failed") { try store.delete(path); return nil }
     case "library":
       navigationController?.pushViewController(LibraryController(reader: reader), animated: true)
       reply(nil, nil)
     case "openPDF":
       openPDF(b["file"] as? String ?? "", name: b["name"] as? String ?? "", page: b["page"] as? Int)
+      reply(nil, nil)
+    case "shareLog": shareLog(); reply(nil, nil)
+    case "pageError":
+      Diagnostics.note("page error", ["line": b["line"] as? Int ?? 0, "column": b["column"] as? Int ?? 0])
       reply(nil, nil)
     default: reply(nil, "failed")
     }
@@ -56,7 +63,10 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
           _ = try? await web.callAsyncJavaScript("CarrelApp._piece(id, text)", arguments: ["id": id, "text": piece], contentWorld: .page)
         }
         if Task.isCancelled { code = "cancelled" }
-      } catch { code = askCode(error) }
+      } catch {
+        code = askCode(error)
+        if code != "cancelled" { Diagnostics.note("ask failed", error: error) }
+      }
       asks[id] = nil
       awaitingSave = code == nil   // the page saves an answer once it has drawn it (a tool round's end sets it too)
       reply(nil, code)
@@ -87,7 +97,7 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
   /// A course file's PDF from the shared folder, in Margin's reader, at `page` (from 1; nil keeps the reader's place).
   func openPDF(_ file: String, name: String, page: Int?) {
     guard let folder else { return say("No shared folder", "To open course PDFs, choose the shared folder: in the Library, open the gear menu and pick “Chats Folder…”.") }
-    guard let url = Materials.pdf("materials/\(file).pdf", in: folder) else { return say("Could not open \(name)") }
+    guard let url = Materials.pdf("materials/\(file).pdf", in: folder) else { Diagnostics.note("course PDF not there"); return say("Could not open \(name)") }
     reader.adjust = { r in
       if let page { r.page = page - 1; r.y = 0 }
       if r.folder == nil { r.folder = "Course files" }
@@ -116,6 +126,7 @@ extension ItemsController: WKScriptMessageHandlerWithReply, WKURLSchemeHandler {
       headers["Cache-Control"] = "no-store"
     }
     if let t = Self.types[(path as NSString).pathExtension] { headers["Content-Type"] = t + "; charset=utf-8" }
+    if data == nil { Diagnostics.note(path.hasPrefix("materials/") ? "material file missing" : "page file missing", ["status": 404]) }
     task.didReceive(HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: headers)!)
     task.didReceive(data ?? Data())
     task.didFinish()

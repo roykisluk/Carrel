@@ -115,12 +115,15 @@ public final class DocStore {
       if !((fa == nil && fm.fileExists(atPath: a.path)) || (fb == nil && fm.fileExists(atPath: b.path))) {
         if let fa, fb.map({ fa.ms > $0.ms }) ?? true {
           toShared = fa.bytes
-        } else if let fb, fa.map({ fb.ms > $0.ms }) ?? true, (try? store(fb.bytes, a)) != nil {
-          changed.insert((p as NSString).deletingLastPathComponent)
+        } else if let fb, fa.map({ fb.ms > $0.ms }) ?? true {
+          do { try store(fb.bytes, a); changed.insert((p as NSString).deletingLastPathComponent) }
+          catch { Diagnostics.note("sync: a document not written here", error: error) }
         }
-      }
+      } else { Diagnostics.note("sync: a document skipped, it does not parse") }
       lock.unlock()
-      if let toShared { try? store(toShared, b) }
+      if let toShared {
+        do { try store(toShared, b) } catch { Diagnostics.note("sync: a document not written to the shared folder", error: error) }
+      }
     }
     waiting = left.count
     return changed
@@ -166,7 +169,10 @@ public final class DocStore {
     for root in [local] + (sharedReady.map { [$0] } ?? []) {
       let url = root.appendingPathComponent(file)
       if let old = read(url), old.ms > t { continue }
-      do { try store(bytes, url) } catch { if root == local { throw error } }
+      do { try store(bytes, url) } catch {
+        if root == local { throw error }
+        Diagnostics.note("a change not written to the shared folder", error: error)
+      }
     }
   }
 
