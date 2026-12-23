@@ -12,7 +12,7 @@
 - Before the first edit in a repository: `git pull --rebase --autostash`. A task ends with its tests passing, a
   lesson-log entry (symptom, root cause, fix) below if something non-obvious was learned, a commit to `main`, and
   `git sync`. Never a bare push, a branch, a pull request or a force-push.
-- Claude: `claude-opus-5-5` (`claudeModel` in MarginCore), streaming, effort `medium` for chat and `high` for the saved
+- Claude: `claude-opus-5-6` (`claudeModel` in MarginCore), streaming, effort `medium` for chat and `high` for the saved
   explanation. No API key anywhere: asking goes through the relay named by `MARGIN_RELAY` in `app/Local.xcconfig`.
 - A PDF file is never written to. Nothing in the shared folder is deleted by the app or by a tool.
 - The app compiles `../Margin/app/Margin/*.swift` and `../Margin/app/Core` (MarginCore): clone Margin beside this
