@@ -304,4 +304,4 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   page's uncaught errors reached nobody; `shim.js` now sends their line and column (never the message, which can quote an
   item). It starts in `CarrelScene.init`, the first code of Carrel's own: a hang before that, or in Margin's files, is
   only in MetricKit's report. Checked: Swift and Node tests, and by hand in the iPad simulator (the log, a forced page
-  error, the share sheet). Not run: the UI tests (the Xcode MCP server waited for an approval).
+  error, the share sheet); the 14 UI tests passed on 2026-12-24.
