@@ -1,5 +1,7 @@
 # Carrel
 
+> Retired on 25 December 2026 and no longer developed. The code stays here to read.
+
 A single-page study companion that runs as a [claude.ai](https://claude.ai) Artifact. You keep a list of concepts from
 your courses (items): things you missed, things you are learning for the first time, problem sets, recitations,
 papers. Each item has a saved explanation and a branching chat with Claude, grounded in your own course material.

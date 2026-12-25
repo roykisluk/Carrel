@@ -307,3 +307,4 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   error, the share sheet); the 14 UI tests passed on 2026-12-24.
 - 2026-12-25. `tools/reinstall.sh` said "Installing failed: unlock …" for any install error; the real cause was lost connections on
   weak Wi-Fi. It now tries up to 6 times and says so. A locked device takes an install (measured with Margin on the iPad).
+- 2026-12-25: **Retired.** Barely used, and LearnHarness covers the teaching. The records (concepts, explanations, chats, PDF notes) were exported to Markdown beside the app's data; the daily install job on the Mac is off (its plist is kept in `~/.local/state/carrel/`). To bring it back: `gh repo unarchive`, put the plist back, load it with `launchctl bootstrap`.
