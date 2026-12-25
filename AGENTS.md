@@ -305,3 +305,5 @@ Newest at the bottom. Each entry: symptom → root cause → fix.
   item). It starts in `CarrelScene.init`, the first code of Carrel's own: a hang before that, or in Margin's files, is
   only in MetricKit's report. Checked: Swift and Node tests, and by hand in the iPad simulator (the log, a forced page
   error, the share sheet); the 14 UI tests passed on 2026-12-24.
+- 2026-12-25. `tools/reinstall.sh` said "Installing failed: unlock …" for any install error; the real cause was lost connections on
+  weak Wi-Fi. It now tries up to 6 times and says so. A locked device takes an install (measured with Margin on the iPad).
